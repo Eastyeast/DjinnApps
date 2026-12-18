@@ -1,0 +1,54 @@
+{
+  "name": "Video Editor",
+  "version": "1.0",
+  "icon": "🎬",
+  "description": "Edit video and audio on a timeline.",
+  "djinn_version": "1.0",
+  "difficulty": "Hard",
+  "category": "Video",
+  "accepts": [
+    "mp4",
+    "avi",
+    "mov",
+    "mkv",
+    "webm",
+    "flv",
+    "wmv",
+    "m4v",
+    "ts",
+    "mts",
+    "mpg",
+    "mpeg",
+    "wav",
+    "mp3",
+    "flac",
+    "ogg",
+    "m4a",
+    "aac",
+    "wma"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "makes": [
+    "mp4"
+  ],
+  "author": "Unknown",
+  "requirements": [
+    "numpy",
+    "opencv-contrib-python<5",
+    "soundfile",
+    "rembg",
+    "onnxruntime",
+    "imageio-ffmpeg"
+  ],
+  "system_needs": [
+    {
+      "name": "Background removal model",
+      "where": "{djinn_bin}/Files/Video Editor/rembg",
+      "windows": "Downloads on first use (up to 180 MB).",
+      "linux": "Downloads on first use (up to 180 MB).",
+      "remove_windows": "Delete the Files/Video Editor/rembg folder inside Djinn Bin.",
+      "remove_linux": "Delete the Files/Video Editor/rembg folder inside Djinn Bin."
+    }
+  ]
+}

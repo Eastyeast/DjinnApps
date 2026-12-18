@@ -1,0 +1,39 @@
+{
+  "name": "Image Editor",
+  "version": "1.0",
+  "icon": "🖌️",
+  "description": "Paint, crop, adjust and layer pictures.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "Images",
+  "accepts": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "bmp",
+    "gif",
+    "tif",
+    "tiff",
+    "aioimage"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "makes": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "bmp",
+    "gif",
+    "tif",
+    "tiff",
+    "aioimage"
+  ],
+  "requirements": [
+    "numpy",
+    "rembg",
+    "onnxruntime"
+  ],
+  "instructions": "Background removal downloads a model on first use."
+}

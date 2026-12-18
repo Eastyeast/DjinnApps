@@ -1,0 +1,19 @@
+{
+  "version": "1.0",
+  "djinn_version": "1.0",
+  "mix": false,
+  "name": "Snipping Tool",
+  "icon": "✂️",
+  "category": "Images",
+  "description": "Snip part of the screen and copy its text.",
+  "difficulty": "Medium",
+  "accepts": [],
+  "makes": [
+    "png",
+    "jpg"
+  ],
+  "requirements": [
+    "rapidocr-onnxruntime"
+  ],
+  "instructions": "Linux image copy needs wl-clipboard or xclip."
+}

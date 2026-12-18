@@ -1,0 +1,48 @@
+{
+  "name": "Background Remover",
+  "version": "1.0",
+  "icon": "✂",
+  "description": "Remove the background from images, GIFs and videos.",
+  "djinn_version": "1.0",
+  "difficulty": "Hard",
+  "category": "Images",
+  "accepts": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "bmp",
+    "gif",
+    "mp4",
+    "avi",
+    "mov",
+    "mkv",
+    "webm"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "makes": [
+    "png",
+    "gif",
+    "webm",
+    "mp4"
+  ],
+  "author": "Unknown",
+  "requirements": [
+    "numpy",
+    "opencv-contrib-python<5",
+    "rembg",
+    "onnxruntime",
+    "imageio-ffmpeg"
+  ],
+  "system_needs": [
+    {
+      "name": "Background removal model",
+      "where": "{djinn_bin}/Files/Background_remover/rembg",
+      "windows": "Downloads on first use (up to 180 MB).",
+      "linux": "Downloads on first use (up to 180 MB).",
+      "remove_windows": "Delete the Files/Background_remover/rembg folder inside Djinn Bin.",
+      "remove_linux": "Delete the Files/Background_remover/rembg folder inside Djinn Bin."
+    }
+  ]
+}

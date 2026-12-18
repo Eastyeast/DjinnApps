@@ -1,0 +1,27 @@
+{
+  "name": "Social Downloader",
+  "version": "1.0",
+  "icon": "📥",
+  "description": "Save the videos and pictures from Instagram and X (Twitter) links, or from a whole account page.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "Downloads",
+  "accepts": [],
+  "mix": false,
+  "max_files": 1,
+  "makes": [
+    "mp4",
+    "mkv",
+    "webm",
+    "mov",
+    "jpg",
+    "png",
+    "gif",
+    "webp"
+  ],
+  "requirements": [
+    "yt-dlp",
+    "gallery-dl",
+    "imageio-ffmpeg"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Metadata",
+  "version": "1.0",
+  "icon": "🔎",
+  "description": "See what's hidden inside photos and videos, and save clean copies.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "Files",
+  "accepts": [
+    "jpg",
+    "jpeg",
+    "png",
+    "webp",
+    "tif",
+    "tiff",
+    "bmp",
+    "mp4",
+    "mov",
+    "m4v",
+    "mkv",
+    "webm",
+    "avi"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "makes": [
+    "jpg",
+    "jpeg",
+    "png",
+    "webp",
+    "tif",
+    "tiff",
+    "bmp",
+    "mp4",
+    "mov",
+    "m4v",
+    "mkv",
+    "webm",
+    "avi"
+  ],
+  "requirements": [
+    "imageio-ffmpeg"
+  ]
+}

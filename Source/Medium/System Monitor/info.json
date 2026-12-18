@@ -1,0 +1,16 @@
+{
+  "name": "System Monitor",
+  "version": "1.0",
+  "icon": "📈",
+  "description": "Live CPU, memory, GPU, disk, network and temperature readings, plus a list of running programs.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "System",
+  "accepts": [],
+  "mix": false,
+  "max_files": 1,
+  "makes": [],
+  "requirements": [
+    "psutil"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Notes",
+  "version": "1.0",
+  "icon": "📝",
+  "description": "Plain-text notes with colors, search and a drag-and-drop cork board.",
+  "djinn_version": "1.0",
+  "difficulty": "Easy",
+  "category": "Everyday",
+  "accepts": [
+    "txt"
+  ],
+  "mix": false,
+  "max_files": "any",
+  "makes": [
+    "txt"
+  ]
+}

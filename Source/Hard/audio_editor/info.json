@@ -1,0 +1,43 @@
+{
+  "name": "Audio Editor",
+  "version": "1.0",
+  "icon": "🎵",
+  "description": "Record, cut, mix and clean up audio.",
+  "djinn_version": "1.0",
+  "difficulty": "Hard",
+  "category": "Audio",
+  "accepts": [
+    "wav",
+    "flac",
+    "ogg",
+    "aiff",
+    "aif",
+    "au",
+    "mp3",
+    "m4a"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "makes": [
+    "wav",
+    "flac",
+    "ogg"
+  ],
+  "author": "Unknown",
+  "requirements": [
+    "numpy",
+    "soundfile",
+    "soundcard",
+    "imageio-ffmpeg"
+  ],
+  "system_needs": [
+    {
+      "name": "Denoise helper",
+      "where": "{djinn_bin}/Files/Audio Editor/DeepFilter",
+      "windows": "Downloads on first use (about 36 MB).",
+      "linux": "Downloads on first use (about 36 MB).",
+      "remove_windows": "Delete the Files/Audio Editor/DeepFilter folder inside Djinn Bin.",
+      "remove_linux": "Delete the Files/Audio Editor/DeepFilter folder inside Djinn Bin."
+    }
+  ]
+}

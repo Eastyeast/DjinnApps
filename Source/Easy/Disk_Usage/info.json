@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "djinn_version": "1.0",
+  "difficulty": "Easy",
+  "accepts": [],
+  "mix": false,
+  "makes": [
+    "csv"
+  ],
+  "name": "Disk Usage",
+  "icon": "💽",
+  "description": "See what is using your disk space.",
+  "category": "System"
+}

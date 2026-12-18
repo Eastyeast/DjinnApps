@@ -1,0 +1,19 @@
+{
+  "name": "Webcam Viewer",
+  "version": "1.0",
+  "icon": "📷",
+  "description": "Live webcam preview with snapshots and video recording.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "Video",
+  "accepts": [],
+  "mix": false,
+  "makes": [
+    "png",
+    "mp4"
+  ],
+  "requirements": [
+    "numpy",
+    "opencv-contrib-python<5"
+  ]
+}

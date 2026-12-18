@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "djinn_version": "1.0",
+  "mix": false,
+  "name": "Screen Record",
+  "icon": "⏺️",
+  "category": "Video",
+  "description": "Record your screen and desktop sound to MP4.",
+  "difficulty": "Medium",
+  "accepts": [],
+  "makes": [
+    "mp4"
+  ],
+  "requirements": [
+    "imageio-ffmpeg",
+    "numpy",
+    "soundcard",
+    "soundfile",
+    "mss"
+  ],
+  "instructions": "Linux: use an Xorg session."
+}

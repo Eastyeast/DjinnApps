@@ -1,0 +1,45 @@
+{
+  "name": "AI Upscaler",
+  "version": "1.0",
+  "icon": "✨",
+  "description": "Enlarge and clean up images with AI.",
+  "djinn_version": "1.0",
+  "difficulty": "Hard",
+  "category": "Images",
+  "accepts": [
+    "png",
+    "jpg",
+    "jpeg",
+    "bmp",
+    "webp",
+    "tif",
+    "tiff"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "makes": [
+    "png",
+    "jpg",
+    "webp"
+  ],
+  "author": "Unknown",
+  "requirements": [
+    "numpy",
+    "opencv-contrib-python<5"
+  ],
+  "system_needs": [
+    {
+      "name": "Upscaling models",
+      "windows": "Run the model download command after adding.",
+      "linux": "Run the model download command after adding.",
+      "commands_windows": [
+        "{python} -c \"import urllib.request as u,pathlib as p;d=p.Path(r'{djinn_bin}/Files/AI Upscaler/Models');d.mkdir(parents=True,exist_ok=True);b='https://raw.githubusercontent.com/';[u.urlretrieve(b+r+n+'_x'+str(s)+'.pb',d/(n+'_x'+str(s)+'.pb')) for n,r in (('FSRCNN','Saafke/FSRCNN_Tensorflow/master/models/'),('ESPCN','fannymonori/TF-ESPCN/master/export/')) for s in (2,3,4)]\""
+      ],
+      "commands_linux": [
+        "{python} -c \"import urllib.request as u,pathlib as p;d=p.Path(r'{djinn_bin}/Files/AI Upscaler/Models');d.mkdir(parents=True,exist_ok=True);b='https://raw.githubusercontent.com/';[u.urlretrieve(b+r+n+'_x'+str(s)+'.pb',d/(n+'_x'+str(s)+'.pb')) for n,r in (('FSRCNN','Saafke/FSRCNN_Tensorflow/master/models/'),('ESPCN','fannymonori/TF-ESPCN/master/export/')) for s in (2,3,4)]\""
+      ],
+      "remove_windows": "Delete the Files/AI Upscaler/Models folder.",
+      "remove_linux": "Delete the Files/AI Upscaler/Models folder."
+    }
+  ]
+}

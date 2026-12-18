@@ -1,0 +1,39 @@
+{
+  "name": "Website Capture",
+  "version": "1.0",
+  "icon": "🌐",
+  "description": "Save web pages as PNG, JPG or PDF.",
+  "djinn_version": "1.0",
+  "difficulty": "Hard",
+  "category": "Images",
+  "accepts": [],
+  "mix": false,
+  "makes": [
+    "png",
+    "jpg",
+    "pdf"
+  ],
+  "requirements": [
+    "playwright"
+  ],
+  "system_needs": [
+    {
+      "name": "Capture browser",
+      "where": "{djinn_bin}/Files/Website Capture/browser",
+      "windows": "Click Install Browser in the app (about 150 MB).",
+      "linux": "Click Install Browser in the app (about 150 MB).",
+      "remove_windows": "Delete the Files/Website Capture/browser folder inside Djinn Bin.",
+      "remove_linux": "Delete the Files/Website Capture/browser folder inside Djinn Bin."
+    },
+    {
+      "name": "Browser libraries (Linux)",
+      "windows": "Not needed.",
+      "linux": "Run only if Chromium reports missing libraries.",
+      "commands_linux": [
+        "PYTHONPATH=\"{djinn_bin}/apps/website_capture/packages\" {python} -m playwright install-deps chromium"
+      ],
+      "remove_windows": "Nothing to remove.",
+      "remove_linux": "These are system libraries other programs may use. Keep them, or remove them with your package manager."
+    }
+  ]
+}

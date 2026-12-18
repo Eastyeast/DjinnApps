@@ -1,0 +1,56 @@
+{
+  "name": "Speech to Text",
+  "version": "1.0",
+  "icon": "🎙️",
+  "description": "Turn speech in audio or video files into subtitles (.srt, .vtt) and a text transcript. Works offline.",
+  "djinn_version": "1.0",
+  "difficulty": "Hard",
+  "category": "Audio",
+  "accepts": [
+    "mp3",
+    "wav",
+    "flac",
+    "ogg",
+    "m4a",
+    "aac",
+    "wma",
+    "opus",
+    "mp4",
+    "mkv",
+    "mov",
+    "avi",
+    "webm",
+    "m4v",
+    "flv",
+    "wmv",
+    "ts",
+    "mpg",
+    "mpeg"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "makes": [
+    "srt",
+    "vtt",
+    "txt",
+    "mp4",
+    "m4v",
+    "mov",
+    "mkv",
+    "webm"
+  ],
+  "requirements": [
+    "faster-whisper",
+    "imageio-ffmpeg"
+  ],
+  "system_needs": [
+    {
+      "name": "Whisper models",
+      "where": "{files}/Models",
+      "windows": "Choose a model in the app; download on approval (75 MB–1.5 GB).",
+      "linux": "Choose a model in the app; download on approval (75 MB–1.5 GB).",
+      "remove_windows": "Delete the folder Files/Speech to Text/Models inside the Djinn Bin folder. No other program uses it. You can also delete the whole Files/Speech to Text folder, but that holds your transcripts too.",
+      "remove_linux": "Delete the folder Files/Speech to Text/Models inside the Djinn Bin folder. No other program uses it. You can also delete the whole Files/Speech to Text folder, but that holds your transcripts too."
+    }
+  ]
+}

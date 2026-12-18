@@ -1,0 +1,28 @@
+{
+  "name": "OCR",
+  "version": "1.0",
+  "icon": "🔎",
+  "description": "Read the text out of pictures, edit it, and save it as a .txt file.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "Images",
+  "accepts": [
+    "png",
+    "jpg",
+    "jpeg",
+    "bmp",
+    "webp",
+    "tif",
+    "tiff",
+    "gif"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "makes": [
+    "txt"
+  ],
+  "requirements": [
+    "rapidocr",
+    "onnxruntime"
+  ]
+}

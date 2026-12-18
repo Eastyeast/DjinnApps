@@ -1,0 +1,50 @@
+{
+  "name": "Audio Denoiser",
+  "version": "1.0",
+  "icon": "🔇",
+  "description": "Remove background noise from speech recordings.",
+  "djinn_version": "1.0",
+  "difficulty": "Hard",
+  "category": "Audio",
+  "accepts": [
+    "wav",
+    "mp3",
+    "flac",
+    "ogg",
+    "m4a",
+    "aac",
+    "opus",
+    "wma"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "makes": [
+    "wav"
+  ],
+  "author": "Unknown",
+  "requirements": [
+    "numpy",
+    "sounddevice",
+    "imageio-ffmpeg"
+  ],
+  "system_needs": [
+    {
+      "name": "Denoising helper",
+      "where": "{djinn_bin}/Files/Audio Denoiser/DeepFilter",
+      "windows": "Downloads on first use (about 36 MB).",
+      "linux": "Downloads on first use (about 36 MB).",
+      "remove_windows": "Delete the Files/Audio Denoiser/DeepFilter folder inside Djinn Bin.",
+      "remove_linux": "Delete the Files/Audio Denoiser/DeepFilter folder inside Djinn Bin."
+    },
+    {
+      "name": "PortAudio (Linux)",
+      "linux": "Run only if playback fails.",
+      "windows": "Not needed.",
+      "commands_linux": [
+        "sudo apt install libportaudio2"
+      ],
+      "remove_linux": "Use your package manager only if no other programs need it.",
+      "remove_windows": "Nothing to remove."
+    }
+  ]
+}

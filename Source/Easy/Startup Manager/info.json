@@ -1,0 +1,13 @@
+{
+  "name": "Startup Manager",
+  "version": "1.0",
+  "icon": "🚀",
+  "description": "See the programs that start when you log in, and turn them on or off. Every change can be undone.",
+  "djinn_version": "1.0",
+  "difficulty": "Easy",
+  "category": "System",
+  "accepts": [],
+  "mix": false,
+  "max_files": 1,
+  "makes": []
+}

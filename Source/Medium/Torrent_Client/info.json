@@ -1,0 +1,35 @@
+{
+  "name": "Torrent Client",
+  "version": "1.0",
+  "icon": "🧲",
+  "description": "Download and share torrents. Uses the internet, and uploads to others while seeding.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "Downloads",
+  "accepts": [
+    "torrent"
+  ],
+  "mix": false,
+  "max_files": "any",
+  "makes": [
+    "torrent",
+    "mp4",
+    "mkv",
+    "avi",
+    "mov",
+    "webm",
+    "mp3",
+    "flac",
+    "wav",
+    "jpg",
+    "png",
+    "gif",
+    "webp",
+    "pdf",
+    "txt",
+    "zip"
+  ],
+  "requirements": [
+    "libtorrent"
+  ]
+}

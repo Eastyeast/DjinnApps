@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "djinn_version": "1.0",
+  "difficulty": "Easy",
+  "accepts": [],
+  "mix": false,
+  "makes": [],
+  "name": "Calculator",
+  "icon": "🧮",
+  "description": "A phone-style calculator with Undo and Redo.",
+  "category": "Everyday"
+}

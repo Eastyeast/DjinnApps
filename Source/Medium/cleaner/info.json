@@ -1,0 +1,14 @@
+{
+  "name": "Cleaner",
+  "version": "1.0",
+  "icon": "🧹",
+  "description": "Find and delete temporary and junk files.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "System",
+  "accepts": [],
+  "mix": false,
+  "max_files": 1,
+  "makes": [],
+  "author": "Unknown"
+}

@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "accepts": [],
+  "mix": false,
+  "makes": [],
+  "name": "Duplicate Finder",
+  "icon": "🗂️",
+  "description": "Find duplicate pictures and videos, and delete the ones you choose.",
+  "category": "Files",
+  "requirements": [
+    "opencv-python-headless"
+  ]
+}

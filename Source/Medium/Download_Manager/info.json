@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "accepts": [
+    "txt",
+    "url",
+    "html",
+    "htm",
+    "csv",
+    "md",
+    "list"
+  ],
+  "mix": true,
+  "makes": [
+    "mp4",
+    "mkv",
+    "avi",
+    "mov",
+    "webm",
+    "m4v",
+    "mp3",
+    "flac",
+    "wav",
+    "m4a",
+    "jpg",
+    "jpeg",
+    "png",
+    "gif",
+    "webp",
+    "pdf",
+    "txt",
+    "zip"
+  ],
+  "name": "Download Manager",
+  "icon": "⬇️",
+  "description": "Queue downloads from links. Uses the internet.",
+  "category": "Downloads",
+  "max_files": "any",
+  "requirements": [
+    "yt-dlp",
+    "imageio-ffmpeg"
+  ]
+}

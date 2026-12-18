@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "djinn_version": "1.0",
+  "mix": false,
+  "name": "PyMixer",
+  "icon": "🔪",
+  "category": "Extras",
+  "description": "View 3D models and cut them with a plane.",
+  "difficulty": "Medium",
+  "accepts": [
+    "stl",
+    "obj",
+    "ply"
+  ],
+  "makes": [
+    "stl",
+    "obj",
+    "ply"
+  ],
+  "max_files": 1,
+  "requirements": [
+    "numpy",
+    "pyvista",
+    "vtk"
+  ]
+}

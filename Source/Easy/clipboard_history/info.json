@@ -1,0 +1,14 @@
+{
+  "name": "Clipboard History",
+  "version": "1.0",
+  "icon": "\ud83d\udccb",
+  "description": "Keep and reuse things you copied.",
+  "djinn_version": "1.0",
+  "difficulty": "Easy",
+  "category": "Everyday",
+  "accepts": [],
+  "mix": false,
+  "max_files": 1,
+  "makes": [],
+  "author": "Unknown"
+}

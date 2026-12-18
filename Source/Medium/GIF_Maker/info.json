@@ -1,0 +1,40 @@
+{
+  "name": "GIF Maker",
+  "version": "1.0",
+  "icon": "🎞",
+  "description": "Make a GIF from one video or GIF, or from several pictures.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "Video",
+  "accepts": [
+    "png",
+    "jpg",
+    "jpeg",
+    "bmp",
+    "webp",
+    "mp4",
+    "mkv",
+    "mov",
+    "avi",
+    "webm",
+    "m4v",
+    "gif"
+  ],
+  "mix": true,
+  "max_files": "any",
+  "alone": [
+    "mp4",
+    "mkv",
+    "mov",
+    "avi",
+    "webm",
+    "m4v",
+    "gif"
+  ],
+  "makes": [
+    "gif"
+  ],
+  "requirements": [
+    "opencv-python-headless"
+  ]
+}

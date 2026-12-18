@@ -1,0 +1,12 @@
+{
+  "name": "Folder Merger",
+  "version": "1.0",
+  "icon": "🗂️",
+  "description": "Combine the contents of several folders into one.",
+  "djinn_version": "1.0",
+  "difficulty": "Easy",
+  "category": "Files",
+  "accepts": [],
+  "mix": false,
+  "makes": []
+}

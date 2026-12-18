@@ -1,0 +1,18 @@
+{
+  "name": "YouTube to MP3",
+  "version": "1.0",
+  "icon": "🎵",
+  "description": "Save the audio of YouTube videos or playlists as MP3.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "Downloads",
+  "accepts": [],
+  "mix": false,
+  "makes": [
+    "mp3"
+  ],
+  "requirements": [
+    "yt-dlp[default]",
+    "imageio-ffmpeg"
+  ]
+}

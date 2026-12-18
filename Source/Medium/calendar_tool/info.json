@@ -1,0 +1,17 @@
+{
+  "name": "Calendar",
+  "version": "1.0",
+  "icon": "📅",
+  "description": "Keep notes on calendar dates.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "category": "Everyday",
+  "accepts": [],
+  "mix": false,
+  "max_files": 1,
+  "makes": [],
+  "author": "Unknown",
+  "requirements": [
+    "holidays"
+  ]
+}

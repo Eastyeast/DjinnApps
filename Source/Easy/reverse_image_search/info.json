@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "djinn_version": "1.0",
+  "mix": false,
+  "name": "Reverse Image Search",
+  "icon": "🔍",
+  "category": "Images",
+  "description": "Find a picture on Google, Yandex and TinEye.",
+  "difficulty": "Easy",
+  "accepts": [
+    "png",
+    "jpg",
+    "jpeg",
+    "bmp",
+    "webp",
+    "gif",
+    "tif",
+    "tiff"
+  ],
+  "makes": [],
+  "max_files": 1
+}
