@@ -1,8 +1,8 @@
 # DjinnApps
 
-A collection of 37 open-source apps for [Djinn Bin](https://github.com/Eastyeast/DjinnBin).
+A collection of 36 open-source apps for [Djinn Bin](https://github.com/Eastyeast/DjinnBin).
 
-**[Download all 37 apps (source ZIP)](https://github.com/Eastyeast/DjinnApps/archive/refs/heads/main.zip)**
+**[Download all 36 apps (source ZIP)](https://github.com/Eastyeast/DjinnApps/archive/refs/heads/main.zip)**
 
 ## How to install
 
@@ -34,7 +34,7 @@ No extra declared package or system setup.
 | [Startup Manager](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Easy/Startup%20Manager.djinn) | See the programs that start when you log in, and turn them on or off. Every change can be undone. | None declared | [View](Source/Easy/Startup%20Manager) |
 | [Timer & Alarms](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Easy/Timer_and_Alarms.djinn) | Countdown timer, stopwatch and alarms. They keep running after you switch tools. | None declared | [View](Source/Easy/Timer_and_Alarms) |
 
-### Medium (19)
+### Medium (18)
 
 May install extra packages automatically or involve a more specialized setup.
 
@@ -56,7 +56,6 @@ May install extra packages automatically or involve a more specialized setup.
 | [Social Downloader](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/Social%20Downloader.djinn) | Save the videos and pictures from Instagram and X (Twitter) links, or from a whole account page. | yt-dlp, gallery-dl, imageio-ffmpeg | [View](Source/Medium/Social%20Downloader) |
 | [System Monitor](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/System%20Monitor.djinn) | Live CPU, memory, GPU, disk, network and temperature readings, plus a list of running programs. | psutil | [View](Source/Medium/System%20Monitor) |
 | [Torrent Client](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/Torrent_Client.djinn) | Download and share torrents. Uses the internet, and uploads to others while seeding. | libtorrent | [View](Source/Medium/Torrent_Client) |
-| [VOD Downloader](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/vod_downloader.djinn) | Download Kick and Twitch VODs and clips, and record live streams. | yt-dlp[default,curl-cffi], imageio-ffmpeg | [View](Source/Medium/vod_downloader) |
 | [Webcam Viewer](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/webcam_viewer.djinn) | Live webcam preview with snapshots and video recording. | numpy, opencv-contrib-python<5 | [View](Source/Medium/webcam_viewer) |
 | [YouTube to MP3](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/youtube_to_mp3.djinn) | Save the audio of YouTube videos or playlists as MP3. | yt-dlp[default], imageio-ffmpeg | [View](Source/Medium/youtube_to_mp3) |
 

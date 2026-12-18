@@ -1,3 +1,0 @@
-Copyright (c) 2026 Djinn project contributors
-
-Project-owned contributions are licensed under GNU GPL version 3 only (GPL-3.0-only). Existing third-party rights and notices remain in effect. See LICENSE and, where present, LICENSE-MIT.txt.
