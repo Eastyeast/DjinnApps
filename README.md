@@ -1,8 +1,8 @@
 # DjinnApps
 
-A collection of 37 open-source apps for [Djinn Bin](https://github.com/Eastyeast/DjinnBin).
+A collection of 38 open-source apps for [Djinn Bin](https://github.com/Eastyeast/DjinnBin).
 
-**[Download all 37 apps (source ZIP)](https://github.com/Eastyeast/DjinnApps/archive/refs/heads/main.zip)**
+**[Download all 38 apps (source ZIP)](https://github.com/Eastyeast/DjinnApps/archive/refs/heads/main.zip)**
 
 ## How to install
 
@@ -76,11 +76,17 @@ Requires additional system software, helpers, browser setup or models.
 | [Video Trimmer](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Hard/video_trimmer.djinn) | Trim and cut videos without re-encoding. | numpy, opencv-contrib-python<5, rembg, onnxruntime, imageio-ffmpeg; Background removal model | [View](Source/Hard/video_trimmer) |
 | [Website Capture](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Hard/website_capture.djinn) | Save web pages as PNG, JPG or PDF. | playwright; Capture browser, Browser libraries (Linux) | [View](Source/Hard/website_capture) |
 
+### Games (1)
+
+| App | Description | Extra requirements | Source |
+|---|---|---|---|
+| [Slimeberg](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/games/Slimeberg.djinn) | Pour and stretch slime, build obstacle courses and fill goal cups. | None declared | [View](Source/games/Slimeberg) |
+
 ## Source and licensing
 
 Every `.djinn` contains the app source, manifest, license and notices. The [Source](Source/) directory mirrors the exact contents of the distributed archives so code can be inspected without unpacking the files.
 
-Project-owned apps are licensed under [GPL-3.0-only](LICENSE). Existing MIT notices are retained inside the relevant apps. See [third-party notices](THIRD_PARTY_NOTICES.md) and each app’s notices for upstream software, downloaded components and restrictions.
+Project-owned apps are licensed under [GPL-3.0-only](LICENSE). Slimeberg’s Python code uses the [MIT license](Source/games/Slimeberg/LICENSE). Existing MIT notices are retained inside the relevant apps. See [third-party notices](THIRD_PARTY_NOTICES.md) and each app’s notices for upstream software, downloaded components and restrictions.
 
 Only install apps you trust. Respect third-party content rights and service terms when using download tools.
 

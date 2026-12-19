@@ -1,0 +1,14 @@
+{
+  "name": "Slimeberg",
+  "version": "1.0.16",
+  "icon": "💧",
+  "description": "Stretch glossy slime, build moving courses and fill goal cups. Opens Slimeberg JSON builds.",
+  "djinn_version": "1.0",
+  "difficulty": "Easy",
+  "category": "Extras",
+  "accepts": ["json"],
+  "mix": false,
+  "max_files": 1,
+  "makes": ["json"],
+  "requires_python": ">=3.12,<3.13"
+}
