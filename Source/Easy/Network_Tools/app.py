@@ -8,6 +8,7 @@ import threading
 import urllib.request
 import tkinter as tk
 
+import aio_paths
 import theme
 
 NAME = "Network Tools"  # same as "name" in info.json
@@ -86,7 +87,9 @@ def build(parent, root):
     bar = theme.Frame(frame)
     bar.pack(fill="x", padx=14, pady=14)
     host = tk.StringVar(value="google.com")
+    aio_paths.remember_text("Network Tools", "host", host)
     out = theme.Text(frame, height=18, wrap="word", state="disabled")
+    aio_paths.remember_text("Network Tools", "out", out)
     status = theme.StatusLine(frame)
     buttons = []
     job = {"id": 0, "proc": None, "running": False}

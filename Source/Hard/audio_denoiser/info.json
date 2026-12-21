@@ -1,9 +1,9 @@
 {
   "name": "Audio Denoiser",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "🔇",
   "description": "Remove background noise from speech recordings.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Hard",
   "category": "Audio",
   "accepts": [

@@ -79,7 +79,7 @@ from aio_filedialog import Sheet, remember, remembered
 import aio_djinn
 aio_pick = _aio_pick
 bgr = _aio_bgremove
-from aio_paths import FILES_ROOT
+from aio_paths import FILES_ROOT, temp_dir
 
 VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".flv", ".wmv", ".m4v", ".ts", ".mts", ".mpg", ".mpeg"}
 AUDIO_EXTS = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".wma"}
@@ -1014,6 +1014,8 @@ class VideoEditor:
             return False
 
     def _load_draft(self):
+        if not self.frame.winfo_exists():
+            return
         import json
         path = self._draft_path()
         if not os.path.exists(path):
@@ -3166,7 +3168,7 @@ class VideoEditor:
                 # For a more production-ready version this would use a pipe, but
                 # writing a short sequence is reliable and simple.
                 os.makedirs(EXPORT_DIR, exist_ok=True)
-                tmp_dir = tempfile.mkdtemp(prefix="._frames_", dir=EXPORT_DIR)  # one folder per job
+                tmp_dir = tempfile.mkdtemp(prefix="frames-", dir=temp_dir("Video Editor"))  # one folder per job
                 os.makedirs(tmp_dir, exist_ok=True)
                 for f in os.listdir(tmp_dir):
                     try:

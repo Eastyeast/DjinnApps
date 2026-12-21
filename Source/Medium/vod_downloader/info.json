@@ -1,9 +1,9 @@
 {
   "name": "VOD Downloader",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "📼",
   "description": "Download Kick and Twitch VODs and clips, and record live streams.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Medium",
   "category": "Downloads",
   "accepts": [],

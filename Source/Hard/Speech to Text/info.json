@@ -1,9 +1,9 @@
 {
   "name": "Speech to Text",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "🎙️",
   "description": "Turn speech in audio or video files into subtitles (.srt, .vtt) and a text transcript. Works offline.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Hard",
   "category": "Audio",
   "accepts": [

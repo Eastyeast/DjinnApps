@@ -1,9 +1,9 @@
 {
   "name": "Background Remover",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "✂",
   "description": "Remove the background from images, GIFs and videos.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Hard",
   "category": "Images",
   "accepts": [

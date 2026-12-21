@@ -1,9 +1,9 @@
 {
   "name": "Slimeberg",
-  "version": "1.1",
+  "version": "1.2",
   "icon": "💧",
   "description": "Stretch glossy slime, build moving courses and fill goal cups. Opens Slimeberg JSON builds.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Easy",
   "category": "Games",
   "accepts": [

@@ -1,6 +1,6 @@
 """Screen Recorder: record the whole screen or an area, with desktop sound, to MP4.
 
-Every recording gets its own folder in Files/Screen Record/temp until it is safely saved.
+Every recording gets its own folder in the session until saved or discarded on exit.
 If saving is stopped, fails, or you leave the app, the recording stays there and is offered again.
 """
 import json
@@ -164,7 +164,8 @@ def build(parent, root):
         return page
     folder = aio_paths.tool_dir(NAME)
     recordings = aio_paths.tool_dir(NAME, "Recordings")
-    temp = aio_paths.tool_dir(NAME, "temp")
+    temp = aio_paths.session_dir(NAME)
+    legacy = aio_paths.tool_dir(NAME, "temp")
     settings_file = folder / "settings.json"
     settings = read_json(settings_file)
     state = {"job": None, "phase": "idle", "region": None, "overlay": None, "grab_after": None,
@@ -527,7 +528,7 @@ def build(parent, root):
     # ---------------- recordings that were kept ----------------
     def kept():
         current = state["job"]["dir"] if state["job"] else None
-        return sorted(d for d in temp.iterdir()
+        return sorted(d for parent in (temp, legacy) for d in parent.iterdir()
                       if d.is_dir() and d != current and (d / "video.mkv").is_file())
 
     def show_recovery():

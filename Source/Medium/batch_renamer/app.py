@@ -61,6 +61,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 
 history = _aio_undo.history
+import aio_paths
 import theme
 from aio_paths import tool_dir
 import aio_djinn
@@ -278,9 +279,12 @@ def build(parent, root):
     rules.pack(fill="x", padx=12, pady=(2, 6))
 
     v_front = tk.StringVar()
+    aio_paths.remember_text("Batch Renamer", "v_front", v_front)
     v_back = tk.StringVar()
+    aio_paths.remember_text("Batch Renamer", "v_back", v_back)
     v_num = tk.BooleanVar(value=False)
     v_start = tk.StringVar(value="1")
+    aio_paths.remember_text("Batch Renamer", "v_start", v_start)
 
     def line(label_text, hint):
         f = theme.Frame(rules)
@@ -495,4 +499,7 @@ def build(parent, root):
 
     history(actions, lambda: list(state["files"]), put_list)
 
-    return container, None
+    stop_page = aio_paths.watch_inputs("Batch Renamer", container,
+                                       lambda: state["files"],
+                                       add_paths, None)
+    return container, stop_page

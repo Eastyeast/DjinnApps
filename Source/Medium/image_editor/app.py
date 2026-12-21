@@ -120,7 +120,8 @@ class ImageEditor:
         self.bounds = {}   # id(image) -> (weakref, where the image has anything in it)
         self.checker = (None, None)  # (size, image) of the last transparency pattern
         self.originals = self._load_originals()
-        self.edit_pending, self.draft_job, self.draft_token = False, None, None
+        self.edit_pending, self.draft_job = False, None
+        self.draft_worker = None
         self.bg_cancel, self.send_n = threading.Event(), 0
         self._build_ui()
         self._set_tool("move")
@@ -277,39 +278,30 @@ class ImageEditor:
             self.root.after_cancel(self.draft_job)
         self.draft_job = self.root.after(1500, self._write_draft)
 
-    def _write_draft(self):
+    def _write_draft(self, closing=False):
         self.draft_job = None
         if not (self.edit_pending and self.layers):
             return  # nothing the person really edited is waiting
         self.edit_pending = False
         layers, active = [dict(layer) for layer in self.layers], self.active
-        token = self.draft_token = object()
-        temp = os.path.join(DRAFT_DIR, f"draft_{uuid.uuid4().hex[:8]}.tmp")
+        previous = self.draft_worker
+        temp = aio_paths.temp_dir("Image Editor") / f"draft_{uuid.uuid4().hex}.tmp"
 
         def work():
-            error = None
+            # Serialize commits so a slow old write cannot replace the latest edit.
+            if previous:
+                previous.join()
             try:
-                self._write_project_file(temp, layers, active)
-            except Exception as exc:
-                error = exc
-            try:
-                self.root.after(0, finish, error)
-            except Exception:
-                pass
+                self._write_project_file(str(temp), layers, active)
+                os.replace(temp, os.path.join(DRAFT_DIR, "draft.aioimage"))
+            finally:
+                temp.unlink(missing_ok=True)
 
-        def finish(error):  # the final rename happens here, only for the newest draft
-            try:
-                if error is None and self.draft_token is token:
-                    os.replace(temp, os.path.join(DRAFT_DIR, "draft.aioimage"))
-            except OSError:
-                pass
-            if os.path.exists(temp):
-                try:
-                    os.remove(temp)
-                except OSError:
-                    pass
-
-        threading.Thread(target=work, daemon=True).start()
+        if closing:
+            work()
+        else:
+            self.draft_worker = threading.Thread(target=work, daemon=True)
+            self.draft_worker.start()
 
     def _restore_draft(self):
         path = os.path.join(DRAFT_DIR, "draft.aioimage")
@@ -1639,7 +1631,9 @@ class ImageEditor:
                 setattr(self, name, None)
         self.bg_cancel.set()
         if self.edit_pending:
-            self._write_draft()  # only if a real edit is still waiting; it runs in the background
+            self._write_draft(closing=True)
+        elif self.draft_worker:
+            self.draft_worker.join()
 
 
 def build(parent, root):

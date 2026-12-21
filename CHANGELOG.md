@@ -1,3 +1,19 @@
+# DjinnApps v1.2
+
+All 40 packages target Djinn Bin v1.2. Update the launcher first.
+
+- Editors and Snipping Tool keep recovery drafts during use. Image Editor finishes its pending write before the page closes.
+- Link boxes, input lists and scan results can recover between visits. Recovered Cleaner results require a fresh scan before deletion.
+- Download Manager stages unfinished transfers with its queue. Completed downloads stay in their destination.
+- Games keep progress independently of session settings. Password manager never checkpoints an unlocked form.
+- YouTube downloads remain unreliable in Download Manager and YouTube to MP3.
+
+Switching apps keeps unfinished work available. On normal exit Djinn Bin clears recovery drafts, snips, pasted links, scan results, unpinned clipboard entries, unfinished Download Manager transfers and unsaved screen recordings. Save anything you want to keep before quitting. Existing drafts from older versions are subject to the same cleanup.
+
+In **Settings → Sessions**, turn on **Remember previous sessions** to keep unfinished work between launches. For each app choose **Use global**, **Remember** or **Clear on exit**. Press **Save**. Recovery checkpoints are stored locally while you work. After a crash, reopen the affected app to recover its last checkpoint, even with session memory off.
+
+Saved notes, exports, completed downloads, vaults, preferences, downloaded models, pinned clipboard items and game progress stay in place. Only one window can use a given installation at a time.
+
 # DjinnApps v1.1
 
 This release updates 25 of the 40 apps. The other 15 are unchanged.

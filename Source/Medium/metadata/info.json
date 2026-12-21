@@ -1,9 +1,9 @@
 {
   "name": "Metadata",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "🔎",
   "description": "See what's hidden inside photos and videos, and save clean copies.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Medium",
   "category": "Files",
   "accepts": [

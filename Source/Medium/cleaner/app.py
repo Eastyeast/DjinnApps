@@ -17,6 +17,7 @@ import threading
 import tkinter as tk
 import json
 
+import aio_paths
 import theme
 from aio_paths import FILES_ROOT
 
@@ -424,6 +425,7 @@ def build(parent, root):
     log_frame = theme.Frame(container)
     log_frame.pack(fill="both", expand=True, padx=12, pady=(2, 4))
     log_text = theme.Text(log_frame, height=5, wrap="word", state="disabled")
+    aio_paths.remember_text("Cleaner", "log_text", log_text)
     log_scroll = tk.Scrollbar(log_frame, orient="vertical", command=log_text.yview)
     log_text.config(yscrollcommand=log_scroll.set)
     log_text.pack(side="left", fill="both", expand=True)
@@ -453,6 +455,7 @@ def build(parent, root):
     def clear():  # only the screen; never deletes files
         if state["busy"]:
             return
+        aio_paths.checkpoint("Cleaner", None)
         confirm_bar.pack_forget()  # a pending delete question no longer matches
         state["scanned"] = False
         for c in CATEGORIES:
@@ -512,6 +515,7 @@ def build(parent, root):
         state["scanned"] = True
         set_busy(False)
         update_totals()
+        aio_paths.checkpoint("Cleaner", {c["label"]: [c["count"], c["bytes"]] for c in CATEGORIES})
         log("Scan complete.")
 
     def start_scan():
@@ -616,6 +620,7 @@ def build(parent, root):
             state["stop"] = False
             set_busy(True)
             state["scanned"] = False
+            aio_paths.checkpoint("Cleaner", None)
             threading.Thread(target=clean_worker, args=(selected,), daemon=True).start()
 
         status_line.clear()
@@ -651,6 +656,16 @@ def build(parent, root):
 
     theme.Button(action_row, "Select All", command=select_all).pack(side="right", padx=3)
     theme.Button(action_row, "Select None", command=select_none).pack(side="right", padx=3)
+
+    previous = aio_paths.recover("Cleaner")
+    if isinstance(previous, dict):
+        for cat in CATEGORIES:
+            counts = previous.get(cat["label"])
+            if isinstance(counts, list) and len(counts) == 2 and all(isinstance(x, int) for x in counts):
+                cat["count"], cat["bytes"] = counts
+                cat["size_label"].config(text=f"Previous scan: {counts[0]} item(s), {_format_size(counts[1])}")
+        update_totals()
+        status_line.warning("Scan again before cleaning.")
 
     def cleanup():
         state["alive"] = False

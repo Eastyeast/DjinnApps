@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "djinn_version": "1.0",
+  "version": "1.2",
+  "djinn_version": "1.2",
   "mix": false,
   "name": "Screen Record",
   "icon": "⏺️",

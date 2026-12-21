@@ -24,6 +24,7 @@ from tkinter import filedialog, ttk
 
 from PIL import Image, ImageTk
 
+import aio_paths
 import theme
 from aio_paths import AIO_ROOT, FILES_ROOT, tool_dir
 
@@ -579,9 +580,17 @@ def build(parent, root):
         set_busy(False)
         set_status(f"Scan failed: {msg}", "warning")
 
+    def save_groups():
+        # Recovered results are for review. Never restore delete selections.
+        aio_paths.checkpoint("Duplicate Finder", [
+            [g["kind"], g["reason"], g["keep_idx"],
+             [[i.path, i.size, i.mtime, i.width, i.height, i.duration] for i in g["items"]]]
+            for g in state["groups"]])
+
     def scan_done(groups):
         state["cancel"] = False
         state["groups"] = groups
+        save_groups()
         state["has_scanned"] = True
         state["checks"] = {}
         state["thumb_cache"] = {}
@@ -606,6 +615,7 @@ def build(parent, root):
         set_busy(True)
         state["cancel"] = False
         state["groups"] = []
+        save_groups()
         render_groups()
         threading.Thread(
             target=scan_worker,
@@ -749,6 +759,7 @@ def build(parent, root):
                 best = max(range(len(kept_items)), key=lambda i: kept_items[i].quality_key)
                 new_groups.append({"kind": g["kind"], "reason": g["reason"], "items": kept_items, "keep_idx": best})
         state["groups"] = new_groups
+        save_groups()
         state["checks"] = {}
         set_busy(False)
         set_status(
@@ -808,6 +819,7 @@ def build(parent, root):
             return
         state["sources"] = []
         state["groups"] = []
+        save_groups()
         state["checks"] = {}
         state["thumb_cache"] = {}
         state["has_scanned"] = False
@@ -825,6 +837,24 @@ def build(parent, root):
     except (OSError, ValueError):
         pass
     refresh_sources()
+    try:
+        for kind, reason, keep, rows in aio_paths.recover("Duplicate Finder") or []:
+            items = []
+            for path, size, mtime, width, height, duration in rows:
+                if not os.path.isfile(path) or os.path.getsize(path) != size or os.path.getmtime(path) != mtime:
+                    break
+                item = MediaItem(path, kind)
+                item.size, item.mtime, item.width, item.height, item.duration = size, mtime, width, height, duration
+                items.append(item)
+            if len(items) == len(rows) and len(items) > 1 and 0 <= keep < len(items):
+                state["groups"].append(dict(kind=kind, reason=reason, keep_idx=keep, items=items))
+    except (OSError, TypeError, ValueError):
+        pass
+    if state["groups"]:
+        state["has_scanned"] = True
+        render_groups()
+        select_none()
+        set_status("Previous scan. Check files before deleting.")
 
     def on_drop(paths):
         _, dirs = theme.expand_drop(paths, folders="keep")

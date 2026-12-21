@@ -16,6 +16,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 
 import aio_djinn
+import aio_paths
 import theme
 from aio_paths import FILES_ROOT, tool_dir
 
@@ -180,6 +181,8 @@ def build(parent, root):
                     scan_btn.config(state="normal")
                     cancel_btn.config(state="disabled")
                     render()
+                    if not err and not state["cancel"].is_set():
+                        aio_paths.checkpoint(TOOL, [state["path"], children, biggest, total])
                     if err:
                         status.error(f"Couldn't read that folder: {err}")
                     elif state["cancel"].is_set():
@@ -320,6 +323,8 @@ def build(parent, root):
 
 
     def do_clear():
+        aio_paths.checkpoint(TOOL, None)
+        LAST.unlink(missing_ok=True)
         state.update(path=None, children={}, biggest=[], total=0, history=[])
         path_var.set("")
         render()
@@ -368,6 +373,16 @@ def build(parent, root):
         start = os.path.expanduser("~")
     path_var.set(start)
     status.set("Press Scan, or drop a folder here.", "muted")
+    saved = aio_paths.recover(TOOL)
+    if isinstance(saved, list) and len(saved) == 4:
+        try:
+            path, children, biggest, total = saved
+            state.update(path=path, children=children, biggest=biggest, total=total)
+            path_var.set(path)
+            render()
+            status.set("Previous scan. Scan again to refresh.", "muted")
+        except Exception:
+            do_clear()
     root.after(120, poll)
 
     def cleanup():

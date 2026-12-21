@@ -1,9 +1,9 @@
 {
   "name": "System Monitor",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "📈",
   "description": "Live CPU, memory, GPU, disk, network and temperature readings, plus a list of running programs.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Medium",
   "category": "System",
   "accepts": [],

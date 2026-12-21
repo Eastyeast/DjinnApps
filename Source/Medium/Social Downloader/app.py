@@ -529,6 +529,7 @@ def build(parent, root):
     middle = theme.Frame(frame)
     middle.pack(fill="both", expand=True, padx=14)
     links = theme.Text(middle, height=5, wrap="none", undo=True)  # Ctrl+Z works inside the box
+    aio_paths.remember_text("Social Downloader", "links", links)
     links.pack(fill="both", expand=True)
     results = theme.Listbox(middle, height=6, selectmode="extended")
     results.pack(fill="both", expand=True, pady=(8, 0))

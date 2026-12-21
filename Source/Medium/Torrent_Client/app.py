@@ -22,6 +22,7 @@ from tkinter import filedialog, ttk
 import libtorrent as lt
 
 from aio_filedialog import folder_var
+import aio_paths
 import theme
 import aio_djinn
 from aio_paths import FILES_ROOT
@@ -300,6 +301,7 @@ def build(parent, root):
     theme.Button(toolbar, "Stop", command=lambda: stop_all(), kind="danger").pack(side="left", padx=(0, 10))
 
     magnet_var = tk.StringVar()
+    aio_paths.remember_text("Torrent Client", "magnet_var", magnet_var)
     magnet_entry = theme.Entry(toolbar, textvariable=magnet_var)
     magnet_entry.pack(side="left", fill="x", expand=True, padx=(0, 6))
 

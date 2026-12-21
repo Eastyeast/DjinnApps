@@ -281,15 +281,20 @@ def run_job(url, stage):
     print("SAVED " + paths[0], flush=True)
 
 
+def _staging(item, suffix):
+    # Keep unfinished data in the same session as the paused queue.
+    ident = item["id"]
+    if not re.fullmatch("[0-9a-f]{32}", ident):
+        raise ValueError("Invalid transfer ID")
+    return str(aio_paths.session_dir("Download Manager") / (ident + suffix))
+
+
 def _part_of(item):
-    """This download's own unfinished file. The id makes it unique, so two links with the same
-    file name can never write into, resume from, or delete each other's file."""
-    return item["dest_path"] + "." + item["id"][:12] + ".part"
+    return _staging(item, ".part")
 
 
 def _stage_dir(item):
-    """Hidden folder holding a page-video's unfinished download (kept while paused)."""
-    return os.path.join(os.path.dirname(item["dest_path"]), ".partial-dm-" + item["id"])
+    return _staging(item, ".video")
 
 
 def _interrupt(item):
@@ -562,10 +567,13 @@ def _load_queue_state():
     except (OSError, ValueError):
         return []
     items = []
-    for raw in saved:
-        item = {field: raw.get(field) for field in PERSIST_FIELDS}
-        if item.get("id") is None:
+    for raw in saved if isinstance(saved, list) else []:
+        if not isinstance(raw, dict):
             continue
+        item = {field: raw.get(field) for field in PERSIST_FIELDS}
+        if not re.fullmatch("[0-9a-f]{32}", str(item.get("id"))):
+            continue
+        item["part_path"] = _part_of(item)
         item.setdefault("total_bytes", None)
         item.setdefault("downloaded_bytes", 0)
         item.setdefault("error", "")
@@ -651,6 +659,7 @@ def build(parent, root):
     input_frame = theme.Frame(container)
     input_frame.pack(fill="x", padx=12, pady=(0, 4))
     url_box = theme.Text(input_frame, height=2, wrap="word", undo=False)
+    aio_paths.remember_text("Download Manager", "url_box", url_box)
     url_box.pack(fill="x")
 
     def wipe_box():
@@ -897,7 +906,7 @@ def build(parent, root):
             return
         final_path = _unique_path(item["dest_path"])
         try:
-            os.replace(part_path, final_path)
+            shutil.move(part_path, final_path)
         except OSError as exc:
             item["status"], item["error"] = "Error", str(exc)
             refresh_row(item)

@@ -62,6 +62,7 @@ from tkinter import filedialog, ttk
 
 from aio_filedialog import folder_var
 history = _aio_undo.history
+import aio_paths
 import theme
 import aio_djinn
 aio_pick = _aio_pick
@@ -856,6 +857,8 @@ def build(parent, root):
             status.config(text=f"Drop failed: {e}", fg=theme.DANGER)
 
     def _enable_file_drop():
+        if not container.winfo_exists():
+            return
         if theme.enable_drop(root, [container], _on_drop_paths, highlight=container) is None:
             status.config(text="Drag & drop is not available right now. \u201cAdd Files…\u201d still works.", fg=theme.DANGER)
 
@@ -880,7 +883,10 @@ def build(parent, root):
 
     history(queue_btns, lambda: list(state["queue"]), put_list)
 
-    return container, cleanup
+    stop_page = aio_paths.watch_inputs("Converter", container,
+                                       lambda: [i["path"] for i in state["queue"]],
+                                       add_paths, cleanup)
+    return container, stop_page
 
 
 def receive(page, paths):

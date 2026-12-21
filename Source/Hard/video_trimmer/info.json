@@ -1,9 +1,9 @@
 {
   "name": "Video Trimmer",
-  "version": "1.1",
+  "version": "1.2",
   "icon": "✂️",
   "description": "Trim videos precisely or copy streams at keyframes.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Hard",
   "category": "Video",
   "accepts": [

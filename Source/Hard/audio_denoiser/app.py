@@ -69,6 +69,7 @@ import numpy as np
 from aio_filedialog import folder_var
 history = _aio_undo.history
 import json
+import aio_paths
 import theme
 from aio_paths import AIO_ROOT
 import aio_djinn
@@ -685,7 +686,10 @@ def build(parent, root):
 
     history(list_btns, lambda: list(batch.items), put_items)
 
-    return frame, cleanup
+    stop_page = aio_paths.watch_inputs("Audio Denoiser", frame,
+                                       lambda: [i.path for i in batch.items],
+                                       add_paths_list, cleanup)
+    return frame, stop_page
 
 
 def receive(page, paths):

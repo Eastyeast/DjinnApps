@@ -1,9 +1,9 @@
 {
   "name": "Converter",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "🔄",
   "description": "Convert images, audio, video and ebooks.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Hard",
   "category": "Files",
   "accepts": [

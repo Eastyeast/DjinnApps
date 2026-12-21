@@ -15,6 +15,7 @@ from tkinter import filedialog, messagebox
 
 from PIL import Image, ImageTk
 
+import aio_paths
 import theme
 
 FORMATS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".bmp": "BMP",
@@ -100,6 +101,7 @@ def build(parent, root):
     url_row = theme.Frame(page)
     url_row.pack(fill="x", padx=16, pady=4)
     url_var = tk.StringVar(master=page)
+    aio_paths.remember_text("Reverse Image Search", "url_var", url_var)
     theme.Entry(url_row, textvariable=url_var).pack(side="left", fill="x", expand=True, padx=(0, 8))
 
     def by_address(name):

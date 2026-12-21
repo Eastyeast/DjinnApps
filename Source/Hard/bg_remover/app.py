@@ -66,6 +66,7 @@ from PIL import Image
 from aio_filedialog import folder_var
 history = _aio_undo.history
 import json
+import aio_paths
 import theme
 import aio_djinn
 aio_pick = _aio_pick
@@ -462,6 +463,8 @@ def build(parent, root):
             status.config(text=f"Drop failed: {e}", fg=theme.DANGER)
 
     def _enable_file_drop():
+        if not container.winfo_exists():
+            return
         try:
             from tkinterdnd2 import DND_FILES
         except ImportError:
@@ -484,7 +487,10 @@ def build(parent, root):
 
     history(queue_btns, lambda: list(batch.items), put_items)
 
-    return container, batch.close
+    stop_page = aio_paths.watch_inputs("Background Remover", container,
+                                       lambda: [i.path for i in batch.items],
+                                       add_paths, batch.close)
+    return container, stop_page
 
 
 def receive(page, paths):

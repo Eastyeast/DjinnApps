@@ -291,10 +291,10 @@ def build(parent, root):
     def on_save():
         STORE.save = v_save.get()
         STORE.persist()
-        status.set("History is saved to disk." if STORE.save else "History is memory-only; saved file removed.", "muted")
+        status.set("History follows session settings. Pinned items stay." if STORE.save else "History is memory-only; saved file removed.", "muted")
 
     theme.Checkbutton(top, text="Pause recording", variable=v_pause, command=on_pause).pack(side="left", padx=4)
-    theme.Checkbutton(top, text="Save to disk", variable=v_save, command=on_save).pack(side="left", padx=4)
+    theme.Checkbutton(top, text="Save session and pins", variable=v_save, command=on_save).pack(side="left", padx=4)
 
     body = theme.Frame(container)
     body.pack(fill="both", expand=True, padx=12, pady=(0, 2))

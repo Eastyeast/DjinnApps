@@ -1,9 +1,9 @@
 {
   "name": "Djinn Pin",
-  "version": "1.1",
+  "version": "1.2",
   "icon": "🪔",
   "description": "Climb 100 floors with elemental balls, wishes, secret vaults and a djinn companion.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Medium",
   "category": "Games",
   "mix": false,

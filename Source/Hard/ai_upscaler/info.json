@@ -1,9 +1,9 @@
 {
   "name": "AI Upscaler",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "✨",
   "description": "Enlarge and clean up images with AI.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Hard",
   "category": "Images",
   "accepts": [

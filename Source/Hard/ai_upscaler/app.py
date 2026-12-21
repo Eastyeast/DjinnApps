@@ -64,6 +64,7 @@ from PIL import Image, ImageFilter
 from aio_filedialog import folder_var
 history = _aio_undo.history
 import json
+import aio_paths
 import theme
 from aio_paths import AIO_ROOT
 import aio_djinn
@@ -591,6 +592,8 @@ def build(parent, root):
             status.config(text=f"Drop failed: {e}", fg=theme.DANGER)
 
     def _enable_file_drop():
+        if not container.winfo_exists():
+            return
         try:
             from tkinterdnd2 import DND_FILES
         except ImportError:
@@ -614,7 +617,10 @@ def build(parent, root):
 
     history(queue_btns, lambda: list(batch.items), put_items)
 
-    return container, batch.close
+    stop_page = aio_paths.watch_inputs("AI Upscaler", container,
+                                       lambda: [i.path for i in batch.items],
+                                       add_paths, batch.close)
+    return container, stop_page
 
 
 def receive(page, paths):

@@ -1,9 +1,9 @@
 {
   "name": "Video Editor",
-  "version": "1.1",
+  "version": "1.2",
   "icon": "🎬",
   "description": "Edit video and audio on a timeline.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Hard",
   "category": "Video",
   "accepts": [

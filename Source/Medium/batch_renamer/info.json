@@ -1,9 +1,9 @@
 {
   "name": "Batch Renamer",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "🏷",
   "description": "Rename many files at once.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Medium",
   "category": "Files",
   "accepts": [],

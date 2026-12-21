@@ -355,7 +355,7 @@ def build(parent, root):
     def own_file(path):
         real = os.path.normcase(os.path.realpath(path))
         return any(real.startswith(os.path.normcase(os.path.realpath(folder / sub)) + os.sep)
-                   for sub in ("draft", "send", "ocr"))
+                   for sub in ("draft", "send", "ocr", ".djinn-temp"))
 
     def save_as(previous=False):
         picture = state.get("previous") if previous else state["image"]
@@ -414,7 +414,7 @@ def build(parent, root):
     def read_text():
         if state["image"] is None or state["job"]:
             return
-        work = aio_paths.tool_dir(NAME, "ocr")
+        work = aio_paths.temp_dir(NAME)
         name = uuid.uuid4().hex
         source, result = work / f"{name}.png", work / f"{name}.json"
         state["job_files"] = (source, result)

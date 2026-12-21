@@ -1,6 +1,6 @@
-# DjinnApps v1.1
+# DjinnApps v1.2
 
-[What changed in v1.1](CHANGELOG.md)
+[What changed in v1.2](CHANGELOG.md)
 
 **Known issue** — YouTube may require sign-in verification and block downloads in Download Manager and YouTube to MP3.
 
@@ -8,15 +8,14 @@ A collection of 40 open-source apps for [Djinn Bin](https://github.com/Eastyeast
 
 ## Downloads
 
-- **[Full collection (40 apps)](https://github.com/Eastyeast/DjinnApps/releases/download/v1.1/DjinnApps-v1.1.zip)** — Recommended for new installs. Includes the 25 updated apps and 15 unchanged apps.
-- **[Updates only (25 apps)](https://github.com/Eastyeast/DjinnApps/releases/download/v1.1/DjinnApps-v1.1-updates.zip)** — For existing installations that only need the revised packages.
+- **[Full collection (40 apps)](https://github.com/Eastyeast/DjinnApps/releases/download/v1.2/DjinnApps-v1.2.zip)**
 
-Both ZIPs contain ready-to-install `.djinn` files without a separate Source folder. GitHub also lists its automatic source archives below.
+The ZIP contains all 40 ready-to-install .djinn files without a separate Source folder. Install Djinn Bin v1.2 first.
 
 ## How to install
 
 1. [Download and set up Djinn Bin](https://github.com/Eastyeast/DjinnBin).
-2. Extract either release ZIP or download individual `.djinn` files below.
+2. Extract the release ZIP or download individual `.djinn` files below.
 3. Open Djinn Bin, press **+ Add app**, and select a file, multiple files, or a folder.
 4. Review the requirements, add the app and follow any additional setup instructions.
 

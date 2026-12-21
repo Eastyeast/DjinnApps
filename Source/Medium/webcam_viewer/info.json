@@ -1,9 +1,9 @@
 {
   "name": "Webcam Viewer",
-  "version": "1.0",
+  "version": "1.2",
   "icon": "📷",
   "description": "Live webcam preview with snapshots and video recording.",
-  "djinn_version": "1.0",
+  "djinn_version": "1.2",
   "difficulty": "Medium",
   "category": "Video",
   "accepts": [],

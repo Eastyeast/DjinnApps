@@ -541,4 +541,7 @@ def build(parent, root):
     container.bind("<Destroy>", wheel_off, add="+")
     for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
         wheel_ids.append((seq, root.bind(seq, _src_wheel, add="+")))
-    return container, cleanup
+    stop_page = aio_paths.watch_inputs("Folder Merger", container,
+                                       lambda: state["sources"],
+                                       put_list, cleanup, folders=True)
+    return container, stop_page

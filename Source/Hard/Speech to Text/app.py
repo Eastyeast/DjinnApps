@@ -393,7 +393,7 @@ def build(parent, root):
         return container, None
 
     transcripts = str(aio_paths.tool_dir(NAME, "Transcripts"))
-    workroot = aio_paths.tool_dir(NAME, "work")
+    workroot = aio_paths.temp_dir(NAME)
     v_model = tk.StringVar(value="base")
     v_lang = tk.StringVar(value="Auto-detect")
     v_srt, v_vtt, v_txt = tk.BooleanVar(value=True), tk.BooleanVar(value=False), tk.BooleanVar(value=True)
@@ -494,6 +494,7 @@ def build(parent, root):
     theme.Label(right, text="Transcript (of the selected file, or the one being done)", muted=True,
                 size=9).pack(anchor="w")
     txt = theme.Text(right, wrap="word", height=8)
+    aio_paths.remember_text("Speech to Text", "txt", txt)
     txt.pack(fill="both", expand=True)
     txt.config(state="disabled")
 

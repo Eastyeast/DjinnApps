@@ -148,6 +148,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 
 import aio_djinn
+import aio_paths
 import theme
 from aio_filedialog import folder_var
 from aio_paths import FILES_ROOT, tool_dir
@@ -493,6 +494,7 @@ def build(parent, root):
     middle.pack(fill="both", expand=True, padx=14)
     # autoseparators=False: Clear, Paste and Add each become ONE Undo step
     links = theme.Text(middle, height=5, wrap="none", undo=True, autoseparators=False)
+    aio_paths.remember_text("YouTube to MP3", "links", links)
     links.pack(fill="both", expand=True)
     results = theme.Listbox(middle, height=5)
     results.pack(fill="both", expand=True, pady=(8, 0))
@@ -573,7 +575,7 @@ def build(parent, root):
         theme.Button(save, label, command=command).pack(side="right", padx=(8, 0))
     theme.Entry(save, textvariable=folder).pack(side="left", fill="x", expand=True)
 
-    cache_dir = str(FILES_ROOT / TOOL / "cache")
+    cache_dir = str(aio_paths.temp_dir(TOOL))
 
     def add():
         urls = parse_urls(current_text())
