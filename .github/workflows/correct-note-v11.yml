@@ -1,0 +1,27 @@
+name: Correct Download Manager release note
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/correct-note-v11.yml]
+permissions:
+  contents: write
+jobs:
+  edit:
+    if: github.repository == 'Eastyeast/DjinnApps' && github.event.before == '98be0043d3d2adb85619f0e54fc289fa2be04c91'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Edit only the existing release body
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,subprocess
+          endpoint='repos/Eastyeast/DjinnApps/releases/490800536'
+          old="- **Download Manager** accepts YouTube links without https://, skips duplicate title requests and retries existing failed links with Add & Start. One Clear button empties the input and queue and stops transfers while keeping downloaded files."
+          new="- **Download Manager** — Simplified clearing links and downloads into one Clear button. Improved queue handling and link recognition. YouTube downloads are currently unavailable."
+          r=json.loads(subprocess.check_output(['gh','api',endpoint]))
+          assert r['tag_name']=='v1.1' and r['body'].count(old)==1
+          body=r['body'].replace(old,new)
+          updated=json.loads(subprocess.check_output(['gh','api',endpoint,'-X','PATCH','--input','-'],input=json.dumps(dict(body=body)).encode()))
+          assert updated['id']==r['id'] and updated['body']==body
+          PY
