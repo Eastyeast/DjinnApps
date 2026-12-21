@@ -225,7 +225,6 @@ class JobQueue:
         self.jobs, self.current, self.counter = [], None, 0
         self.inbox = _queue.Queue()
         self.alive, self.dirty, self.saved = True, True, []
-        self.confirm = theme.ConfirmBar(page)
         self.send = aio_djinn.send_button(row, self.files)
         self.send.pack(side="right", padx=(8, 0))
         self.clear_btn = theme.Button(row, "Clear List", self.ask_clear)
@@ -400,9 +399,7 @@ class JobQueue:
         if not finished:
             self.status.set("Nothing to clear. Finished jobs show here.", "muted")
             return
-        self.confirm.ask(f"Remove {len(finished)} finished job(s) from the list? The saved files stay.",
-                         on_yes=self._clear_finished, confirm_text="Remove",
-                         pack_kw=dict(side="bottom", fill="x", padx=14, pady=5, after=self.row))
+        self._clear_finished()
 
     def _clear_finished(self):
         self.jobs = [j for j in self.jobs if j["state"] in ("waiting", "running")]
@@ -484,8 +481,14 @@ def build(parent, root):
         return r
 
     actions, bar, save, checks, options = row(), row(), row(), row(), row()
+    notice = theme.Label(
+        frame, text="YouTube downloads aren’t working right now. YouTube thinks we’re a robot. Rude.",
+        fg=theme.WARNING, wraplength=760, justify="left",
+    )
+    notice.pack(anchor="w", padx=14, pady=(10, 3))
+    frame.bind("<Configure>", lambda event: notice.config(wraplength=max(100, event.width - 32)), add="+")
     theme.Label(frame, "Paste YouTube links, one per line (videos, music, or playlists).",
-                muted=True).pack(anchor="w", padx=14, pady=(10, 6))
+                muted=True).pack(anchor="w", padx=14, pady=(0, 6))
     middle = theme.Frame(frame)
     middle.pack(fill="both", expand=True, padx=14)
     # autoseparators=False: Clear, Paste and Add each become ONE Undo step

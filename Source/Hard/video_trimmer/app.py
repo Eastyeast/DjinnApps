@@ -2,10 +2,8 @@
 Video Trimmer: LosslessCut-style trimming.
 
 Load a video, scrub to find in/out points, build up a colour-coded list of
-named segments, then export. By default segments are cut with stream copy
-(no re-encode, so it's fast and lossless) -- exactly like LosslessCut's
-default mode -- which snaps to the nearest keyframe. There's an optional
-frame-accurate mode that re-encodes so the cut lands on the exact frame.
+named segments, then export. By default the export re-encodes for precise cuts.
+Fast stream copy is optional and can include earlier keyframes.
 
 The UI deliberately mirrors LosslessCut's layout: a colour-coded segment
 bar under the seek bar, a "Segments to export" list on the right with one
@@ -69,7 +67,7 @@ def _bundled(name, source):
 
 _aio_undo = _bundled('aio_undo', '"""Undo / Redo buttons for any editable text box."""\nimport tkinter as tk\n\nimport theme\n\n\ndef undo_bar(widget):\n    """Turn on undo for a Text widget and put Undo / Redo buttons just above it."""\n    widget.configure(undo=True)\n    delete = widget.delete\n\n    def replace_aware_delete(start, end=None):\n        delete(start, end)\n        if str(start) == "1.0" and str(end).startswith("end"):\n            # the app loaded something else: undo must not bring the old text into it\n            widget.after_idle(widget.edit_reset)\n\n    widget.delete = replace_aware_delete\n\n    def step(action):\n        try:\n            action()\n        except tk.TclError:\n            pass  # nothing left to undo or redo\n\n    def attach():\n        if not widget.winfo_exists():\n            return\n        bar = theme.Frame(widget.master)\n        theme.Button(bar, "Undo", lambda: step(widget.edit_undo), size=9, padx=8, pady=1).pack(side="left")\n        theme.Button(bar, "Redo", lambda: step(widget.edit_redo), size=9, padx=8, pady=1).pack(side="left", padx=(4, 0))\n        if widget.winfo_manager() == "pack":\n            bar.pack(side="top", anchor="e", pady=(0, 2), before=widget)\n        else:\n            bar.place(in_=widget, relx=1.0, rely=0.0, anchor="ne")\n            bar.lift()\n        widget.edit_reset()\n\n    widget.after_idle(attach)\n\n\ndef history(parent, get, put, key=None, **pack):\n    """Undo / Redo buttons for anything that isn\'t typing.\n\n    get() returns a copy of the current state and put(state) applies one. The state is\n    checked a few times a second, so every way of changing it is picked up.\n    key() names what the state belongs to; history starts again when it changes."""\n    key = key or (lambda: None)\n    past, future = [], []\n    mem = {"now": get(), "seen": get(), "key": key()}\n\n    def commit():\n        state = get()\n        if key() != mem["key"]:\n            past.clear()\n            future.clear()\n            mem.update(now=state, key=key())\n        elif state != mem["now"]:\n            past.append(mem["now"])\n            del past[:-50]\n            future.clear()\n            mem["now"] = state\n\n    def watch():\n        if not parent.winfo_exists():\n            return\n        state = get()\n        if state == mem["seen"]:  # settled, so one drag is one step\n            commit()\n        mem["seen"] = state\n        parent.after(300, watch)\n\n    def move(source, other):\n        commit()\n        if source:\n            other.append(mem["now"])\n            put(source.pop())\n            mem["now"] = mem["seen"] = get()\n\n    bar = theme.Frame(parent)\n    theme.Button(bar, "Undo", lambda: move(past, future), size=9).pack(side="left")\n    theme.Button(bar, "Redo", lambda: move(future, past), size=9).pack(side="left", padx=(4, 0))\n    bar.pack(**(pack or {"side": "left", "padx": 3}))\n    parent.after(300, watch)\n')
 _aio_pick = _bundled('aio_pick', '"""Shared "pick a folder" helper for tools that take input files.\n\nEvery tool that already had an "Add Files…" button (one or many files) now also\ngets an "Add Folder…" button built on this module, so the user can give a tool\none file, several files, or a whole folder.\n\n    paths = aio_pick.pick_folder(root, exts=IMAGE_EXTS, what="images")\n    aio_pick.folder_button(parent, root, exts, on_paths, what="images")\n\nFolder rules:\n  * the files directly inside the folder are always taken;\n  * if the folder also has sub-folders holding matching files, the user is asked\n    once whether to include those too (no question when it makes no difference).\n"""\n\nimport os\nimport re\nimport tkinter as tk\nfrom tkinter import filedialog, messagebox\n\nimport theme\n\n\ndef _natural(name):\n    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\\d+)", name)]\n\n\ndef _count(folder, exts, skip_dirs):\n    top, deep = [], []\n    skip = {s.lower() for s in skip_dirs}\n    for r, dirs, names in os.walk(folder):\n        dirs[:] = sorted(d for d in dirs if d.lower() not in skip)\n        for n in sorted(names, key=_natural):\n            if n.lower().endswith(exts):\n                (top if r == folder else deep).append(os.path.join(r, n))\n    return top, deep\n\n\ndef pick_folder(root, exts, what="files", title=None, skip_dirs=(), initialdir=None):\n    """Ask for a folder and return the matching files in it ([] when cancelled/none)."""\n    exts = tuple(e.lower() for e in exts)\n    folder = filedialog.askdirectory(\n        parent=root, title=title or f"Choose a folder of {what}", initialdir=initialdir)\n    if not folder:\n        return []\n    folder = os.path.normpath(folder)\n    top, deep = _count(folder, exts, skip_dirs)\n    if not top and not deep:\n        messagebox.showinfo("Nothing to add", f"No {what} found in that folder.", parent=root)\n        return []\n    if top and deep:\n        n = len(deep)\n        if messagebox.askyesno(\n                "Include sub-folders?",\n                f"Found {len(top)} {what} in this folder and {n} more in its sub-folders.\\n\\n"\n                "Include the ones in the sub-folders too?", parent=root):\n            return top + deep\n        return top\n    return top or deep\n\n\ndef folder_button(parent, root, exts, on_paths, what="files", text="Add Folder…",\n                  skip_dirs=(), **pack):\n    """A button that picks a folder and hands the files in it to on_paths(list)."""\n\n    def go():\n        paths = pick_folder(root, exts, what=what, skip_dirs=skip_dirs)\n        if paths:\n            on_paths(paths)\n\n    btn = theme.Button(parent, text, command=go)\n    btn.pack(**(pack or {"side": "left", "padx": 3}))\n    return btn\n\n\ndef popup(root, entries):\n    """Pop a small menu at the mouse pointer. entries = [(label, command), ...]"""\n    menu = tk.Menu(root, tearoff=0, bg=theme.BG_RAISED, fg=theme.FG,\n                   activebackground=theme.SELECT_BG, activeforeground=theme.SELECT_FG,\n                   bd=0, relief="flat")\n    for label, command in entries:\n        menu.add_command(label=label, command=command)\n    x, y = root.winfo_pointerxy()\n    try:\n        menu.tk_popup(x, y)\n    finally:\n        menu.grab_release()\n\n\ndef confirm_many(root, n, what="files"):\n    """Ask before importing a very large number of files at once."""\n    if n <= 20:\n        return True\n    return messagebox.askyesno("Add many files?", f"This will add {n} {what}. Continue?", parent=root)\n')
-_aio_bgremove = _bundled('aio_bgremove', '"""Background removal for the Video Trimmer.\n\nOne place that knows how to load the AI model once, cut the background out of a\nsingle frame, and turn a whole video or GIF into a result with no background.\n\nBackgrounds: "Transparent" keeps see-through pixels (GIF for GIFs, WebM for\nvideos, since MP4 can\'t be see-through); the colours fill the gap instead.\n"""\nimport os\nimport subprocess\nimport tempfile\nimport threading\n\nfrom aio_paths import FILES_ROOT\n\nBG_REMOVER_ROOT = os.path.join(str(FILES_ROOT), "Video Trimmer")\nMODEL_CACHE_DIR = os.path.join(BG_REMOVER_ROOT, "rembg")\n\nMODEL_LABELS = ["General (u2net)", "General - Fast (u2netp)", "People (u2net_human_seg)"]\nMODEL_KEYS = {\n    "General (u2net)": "u2net",\n    "General - Fast (u2netp)": "u2netp",\n    "People (u2net_human_seg)": "u2net_human_seg",\n}\n# Colours are RGB. None means see-through.\nBACKGROUNDS = {\n    "Transparent": None,\n    "Black": (0, 0, 0),\n    "White": (255, 255, 255),\n    "Green screen": (0, 177, 64),\n}\nBACKGROUND_LABELS = list(BACKGROUNDS)\n\n_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)\n\n\ndef available():\n    """True when the rembg package is installed."""\n    import importlib.util\n    return importlib.util.find_spec("rembg") is not None\n\n\nMISSING_MESSAGE = "Background removal needs the rembg package. Add this app again in Djinn Bin so it can install it."\n\n\n# ---------------------------------------------------------------------------\n# The AI model: one session per model, kept for the life of the program.\n# ---------------------------------------------------------------------------\nclass _SessionCache:\n    """Creates and caches one rembg session per model, so hundreds of frames don\'t\n    reload the model each time. Prefers a GPU provider when one is installed\n    (DirectML on Windows, ROCm / MIGraphX on Linux) and falls back to the CPU."""\n\n    def __init__(self):\n        self._cache = {}\n        self._lock = threading.Lock()\n\n    @staticmethod\n    def _providers():\n        try:\n            import onnxruntime as ort\n            available_ = ort.get_available_providers()\n        except Exception:\n            return None\n        for name in ("DmlExecutionProvider", "MIGraphXExecutionProvider", "ROCMExecutionProvider"):\n            if name in available_:\n                return [name, "CPUExecutionProvider"]\n        return None\n\n    def ready(self, model_key):\n        return model_key in self._cache\n\n    def get(self, model_key):\n        with self._lock:\n            if model_key in self._cache:\n                return self._cache[model_key]\n            os.makedirs(MODEL_CACHE_DIR, exist_ok=True)\n            os.environ["U2NET_HOME"] = MODEL_CACHE_DIR\n            try:\n                from rembg import new_session\n            except SystemExit:  # rembg quits, instead of raising, when onnxruntime is missing\n                raise RuntimeError("Background removal needs onnxruntime. "\n                                   "Add this app again in Djinn Bin so it can install it.") from None\n            providers = self._providers()\n            try:\n                session = new_session(model_key, providers=providers) if providers else new_session(model_key)\n            except Exception:\n                session = new_session(model_key, providers=["CPUExecutionProvider"])\n            self._cache[model_key] = session\n            return session\n\n\nsessions = _SessionCache()\n\n\ndef is_loaded(model_key):\n    return sessions.ready(model_key)\n\n\ndef warm_up(model_key, done=None):\n    """Load (and, the first time, download) the model on a background thread, so a\n    window doesn\'t freeze while that happens. done(error_or_None) runs on that thread."""\n    def work():\n        error = None\n        try:\n            sessions.get(model_key)\n        except Exception as exc:  # noqa: BLE001\n            error = exc\n        if done:\n            done(error)\n    threading.Thread(target=work, daemon=True).start()\n\n\n# ---------------------------------------------------------------------------\n# One frame\n# ---------------------------------------------------------------------------\ndef alpha_of(rgb_image, model_key):\n    """The cut-out mask of a PIL image: an \'L\' image, 255 = keep, 0 = background."""\n    from rembg import remove\n    return remove(rgb_image.convert("RGB"), session=sessions.get(model_key), only_mask=True)\n\n\ndef remove_pil(image, model_key, background=None):\n    """A PIL image with the background gone: RGBA when background is None, else RGB\n    filled with that colour."""\n    from PIL import Image\n    rgb = image.convert("RGB")\n    mask = alpha_of(rgb, model_key)\n    if background is None:\n        out = rgb.convert("RGBA")\n        out.putalpha(mask)\n        return out\n    fill = Image.new("RGB", rgb.size, tuple(background))\n    return Image.composite(rgb, fill, mask)\n\n\ndef alpha_of_bgr(frame_bgr, model_key):\n    """The mask of an OpenCV (BGR) frame as a uint8 array (H x W), 255 = keep."""\n    import cv2\n    import numpy as np\n    from PIL import Image\n    mask = alpha_of(Image.fromarray(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)), model_key)\n    return np.asarray(mask, dtype=np.uint8)\n\n\ndef paste_with_alpha(canvas_bgr, frame_bgr, alpha, x0, y0):\n    """Blend frame_bgr onto canvas_bgr at (x0, y0), more of the frame where alpha is high."""\n    import numpy as np\n    h, w = frame_bgr.shape[:2]\n    region = canvas_bgr[y0:y0 + h, x0:x0 + w]\n    a = (alpha.astype(np.float32) / 255.0)[:, :, None]\n    region[:] = (frame_bgr * a + region * (1.0 - a)).astype(np.uint8)\n\n\n# ---------------------------------------------------------------------------\n# A whole video\n# ---------------------------------------------------------------------------\ndef video_extension(background):\n    return ".webm" if background is None else ".mp4"\n\n\ndef _ffmpeg():\n    return ffmpeg_locate.get_ffmpeg()\n\n\ndef remove_video(src, out, model_key, background, progress=None, cancel=None,\n                 start=0.0, end=None, keep_audio=True):\n    """Remove the background from src (from `start` to `end` seconds) and save it to out.\n\n    The extension of `out` should come from video_extension(background): MP4 with the\n    colour filled in, or a WebM with see-through pixels. Frames are cut out one at a\n    time and streamed to FFmpeg, and the original audio is attached. Returns out, or\n    None if cancel() said to stop (the half-made file is deleted)."""\n    import cv2\n    import numpy as np\n\n    cap = cv2.VideoCapture(src)\n    if not cap.isOpened():\n        raise RuntimeError("Could not open the video.")\n    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0\n    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))\n    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))\n    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))\n    first = max(0, int(round(start * fps)))\n    last = total if end is None else min(total, int(round(end * fps)))\n    count = max(1, last - first)\n    if first:\n        cap.set(cv2.CAP_PROP_POS_FRAMES, first)\n    even_w, even_h = width // 2 * 2, height // 2 * 2  # the encoders want even sizes\n\n    ffmpeg = _ffmpeg()\n    cmd = [ffmpeg, "-y", "-f", "rawvideo", "-pix_fmt", "rgba" if background is None else "bgr24",\n           "-s", f"{even_w}x{even_h}", "-r", f"{fps:.6f}", "-i", "-"]\n    with_audio = keep_audio\n    if with_audio:\n        cmd += ["-ss", f"{start:.3f}"]\n        if end is not None:\n            cmd += ["-t", f"{max(0.0, end - start):.3f}"]\n        cmd += ["-i", src]\n    cmd += ["-map", "0:v:0"] + (["-map", "1:a:0?"] if with_audio else [])\n    if background is None:\n        cmd += ["-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "30",\n                "-auto-alt-ref", "0"]\n        audio_codec = "libopus"\n    else:\n        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"]\n        audio_codec = "aac"\n    if with_audio:\n        cmd += ["-c:a", audio_codec, "-b:a", "192k", "-shortest"]\n    cmd.append(out)\n\n    log = tempfile.TemporaryFile()\n    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log,\n                            creationflags=_NO_WINDOW)\n    stopped = False\n    failed = None\n    done = 0\n    try:\n        for _ in range(count):\n            if cancel and cancel():\n                stopped = True\n                break\n            ok, frame = cap.read()\n            if not ok:\n                break\n            frame = frame[:even_h, :even_w]\n            alpha = alpha_of_bgr(frame, model_key)\n            if background is None:\n                rgba = cv2.cvtColor(frame, cv2.COLOR_BGR2RGBA)\n                rgba[:, :, 3] = alpha\n                data = rgba\n            else:\n                bgr_fill = np.array(background[::-1], dtype=np.float32)\n                a = (alpha.astype(np.float32) / 255.0)[:, :, None]\n                data = (frame * a + bgr_fill * (1.0 - a)).astype(np.uint8)\n            try:\n                proc.stdin.write(np.ascontiguousarray(data).tobytes())\n            except (BrokenPipeError, OSError):\n                failed = True  # FFmpeg quit early; its log says why\n                break\n            done += 1\n            if progress:\n                progress(done, count)\n    finally:\n        cap.release()\n        try:\n            proc.stdin.close()\n        except OSError:\n            pass\n        if stopped:\n            proc.kill()\n        proc.wait()\n    if stopped:\n        log.close()\n        if os.path.exists(out):\n            os.remove(out)\n        return None\n    if proc.returncode or failed:\n        log.seek(0)\n        tail = log.read().decode("utf-8", "ignore").strip().splitlines()[-3:]\n        log.close()\n        raise RuntimeError(" ".join(tail) or "FFmpeg could not save the video.")\n    log.close()\n    return out\n\n\n# ---------------------------------------------------------------------------\n# A GIF\n# ---------------------------------------------------------------------------\ndef rgba_to_gif_frame(rgba, colors=255):\n    """An RGBA frame as a palette image whose see-through pixels use palette slot 255."""\n    from PIL import Image\n    alpha = rgba.getchannel("A")\n    frame = rgba.convert("RGB").quantize(colors=max(2, min(255, colors)), method=Image.Quantize.FASTOCTREE)\n    frame.paste(255, alpha.point(lambda a: 255 if a < 128 else 0))\n    frame.info["transparency"] = 255\n    return frame\n\n\ndef save_gif(frames, out, durations, loop=0, colors=256):\n    """Save PIL frames as a GIF. Frames may be RGBA (see-through) or RGB. `colors` caps the\n    palette (fewer colours: a smaller, rougher GIF)."""\n    if frames[0].mode == "RGBA":\n        frames = [rgba_to_gif_frame(f, min(colors, 255)) for f in frames]\n        frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations,\n                       loop=loop, transparency=255, disposal=2)\n        return\n    if colors < 256:\n        frames = [f.quantize(colors=colors) for f in frames]\n    frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations,\n                   loop=loop, disposal=2)\n\n\ndef remove_gif(src, out, model_key, background, progress=None, cancel=None):\n    """Remove the background from every frame of a GIF and save the result to out (a .gif).\n    Returns out, or None if cancel() said to stop."""\n    from PIL import Image, ImageSequence\n    gif = Image.open(src)\n    n = getattr(gif, "n_frames", 1)\n    frames, durations = [], []\n    for i, frame in enumerate(ImageSequence.Iterator(gif), 1):\n        if cancel and cancel():\n            return None\n        durations.append(frame.info.get("duration", gif.info.get("duration", 100)) or 100)\n        frames.append(remove_pil(_flatten(frame), model_key, background))\n        if progress:\n            progress(i, n)\n    save_gif(frames, out, durations, loop=gif.info.get("loop", 0))\n    return out\n\n\ndef _flatten(frame):\n    """A GIF frame with its own see-through bits put on white, since the AI model reads RGB."""\n    from PIL import Image\n    rgba = frame.convert("RGBA")\n    base = Image.new("RGBA", rgba.size, (255, 255, 255, 255))\n    return Image.alpha_composite(base, rgba).convert("RGB")\n')
+_aio_bgremove = _bundled('aio_bgremove', '"""Background removal for the Video Trimmer.\n\nOne place that knows how to load the AI model once, cut the background out of a\nsingle frame, and turn a whole video or GIF into a result with no background.\n\nBackgrounds: "Transparent" keeps see-through pixels (GIF for GIFs, WebM for\nvideos, since MP4 can\'t be see-through); the colours fill the gap instead.\n"""\nimport os\nimport subprocess\nimport tempfile\nimport threading\n\nimport aio_djinn\n\nMODEL_LABELS = ["General (u2net)", "General - Fast (u2netp)", "People (u2net_human_seg)"]\nMODEL_KEYS = {\n    "General (u2net)": "u2net",\n    "General - Fast (u2netp)": "u2netp",\n    "People (u2net_human_seg)": "u2net_human_seg",\n}\n# Colours are RGB. None means see-through.\nBACKGROUNDS = {\n    "Transparent": None,\n    "Black": (0, 0, 0),\n    "White": (255, 255, 255),\n    "Green screen": (0, 177, 64),\n}\nBACKGROUND_LABELS = list(BACKGROUNDS)\n\n_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)\n\n\ndef available():\n    """True when the rembg package is installed."""\n    import importlib.util\n    return importlib.util.find_spec("rembg") is not None\n\n\nMISSING_MESSAGE = "Background removal needs the rembg package. Add this app again in Djinn Bin so it can install it."\n\n\n# ---------------------------------------------------------------------------\n# The AI model: one session per model, kept for the life of the program.\n# ---------------------------------------------------------------------------\nclass _SessionCache:\n    """Creates and caches one rembg session per model, so hundreds of frames don\'t\n    reload the model each time. Prefers a GPU provider when one is installed\n    (DirectML on Windows, ROCm / MIGraphX on Linux) and falls back to the CPU."""\n\n    def __init__(self):\n        self._cache = {}\n        self._lock = threading.Lock()\n\n    @staticmethod\n    def _providers():\n        try:\n            import onnxruntime as ort\n            available_ = ort.get_available_providers()\n        except Exception:\n            return None\n        for name in ("DmlExecutionProvider", "MIGraphXExecutionProvider", "ROCMExecutionProvider"):\n            if name in available_:\n                return [name, "CPUExecutionProvider"]\n        return None\n\n    def ready(self, model_key):\n        return model_key in self._cache\n\n    def get(self, model_key):\n        with self._lock:\n            if model_key in self._cache:\n                return self._cache[model_key]\n            path = aio_djinn.model_path("Video Trimmer", model_key + ".onnx")\n            path.parent.mkdir(parents=True, exist_ok=True)\n            import onnxruntime as ort\n            from rembg.sessions import sessions_class\n            base = next(cls for cls in sessions_class if cls.name() == model_key)\n\n            # Keep rembg\'s own checksummed download, scoped to Djinn\'s chosen folder.\n            class LocalSession(base):\n                @classmethod\n                def model_dir(cls, *args, **kwargs):\n                    return str(path.parent)\n\n                @classmethod\n                def resolve_existing(cls, fname, *args, **kwargs):\n                    return str(path) if path.is_file() else None\n\n            providers = self._providers()\n            try:\n                session = LocalSession(model_key, ort.SessionOptions(),\n                                       **({"providers": providers} if providers else {}))\n            except Exception:\n                if not providers or not path.is_file():\n                    raise\n                session = LocalSession(model_key, ort.SessionOptions(), providers=["CPUExecutionProvider"])\n            self._cache[model_key] = session\n            return session\n\n\nsessions = _SessionCache()\n\n\ndef is_loaded(model_key):\n    return sessions.ready(model_key)\n\n\ndef warm_up(model_key, done=None):\n    """Load (and, the first time, download) the model on a background thread, so a\n    window doesn\'t freeze while that happens. done(error_or_None) runs on that thread."""\n    def work():\n        error = None\n        try:\n            sessions.get(model_key)\n        except Exception as exc:  # noqa: BLE001\n            error = exc\n        if done:\n            done(error)\n    threading.Thread(target=work, daemon=True).start()\n\n\n# ---------------------------------------------------------------------------\n# One frame\n# ---------------------------------------------------------------------------\ndef alpha_of(rgb_image, model_key):\n    """The cut-out mask of a PIL image: an \'L\' image, 255 = keep, 0 = background."""\n    from rembg import remove\n    return remove(rgb_image.convert("RGB"), session=sessions.get(model_key), only_mask=True)\n\n\ndef remove_pil(image, model_key, background=None):\n    """A PIL image with the background gone: RGBA when background is None, else RGB\n    filled with that colour."""\n    from PIL import Image\n    rgb = image.convert("RGB")\n    mask = alpha_of(rgb, model_key)\n    if background is None:\n        out = rgb.convert("RGBA")\n        out.putalpha(mask)\n        return out\n    fill = Image.new("RGB", rgb.size, tuple(background))\n    return Image.composite(rgb, fill, mask)\n\n\ndef alpha_of_bgr(frame_bgr, model_key):\n    """The mask of an OpenCV (BGR) frame as a uint8 array (H x W), 255 = keep."""\n    import cv2\n    import numpy as np\n    from PIL import Image\n    mask = alpha_of(Image.fromarray(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)), model_key)\n    return np.asarray(mask, dtype=np.uint8)\n\n\ndef paste_with_alpha(canvas_bgr, frame_bgr, alpha, x0, y0):\n    """Blend frame_bgr onto canvas_bgr at (x0, y0), more of the frame where alpha is high."""\n    import numpy as np\n    h, w = frame_bgr.shape[:2]\n    region = canvas_bgr[y0:y0 + h, x0:x0 + w]\n    a = (alpha.astype(np.float32) / 255.0)[:, :, None]\n    region[:] = (frame_bgr * a + region * (1.0 - a)).astype(np.uint8)\n\n\n# ---------------------------------------------------------------------------\n# A whole video\n# ---------------------------------------------------------------------------\ndef video_extension(background):\n    return ".webm" if background is None else ".mp4"\n\n\ndef _ffmpeg():\n    return ffmpeg_locate.get_ffmpeg()\n\n\ndef remove_video(src, out, model_key, background, progress=None, cancel=None,\n                 start=0.0, end=None, keep_audio=True):\n    """Remove the background from src (from `start` to `end` seconds) and save it to out.\n\n    The extension of `out` should come from video_extension(background): MP4 with the\n    colour filled in, or a WebM with see-through pixels. Frames are cut out one at a\n    time and streamed to FFmpeg, and the original audio is attached. Returns out, or\n    None if cancel() said to stop (the half-made file is deleted)."""\n    import cv2\n    import numpy as np\n\n    cap = cv2.VideoCapture(src)\n    if not cap.isOpened():\n        raise RuntimeError("Could not open the video.")\n    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0\n    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))\n    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))\n    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))\n    first = max(0, int(round(start * fps)))\n    last = total if end is None else min(total, int(round(end * fps)))\n    count = max(1, last - first)\n    if first:\n        cap.set(cv2.CAP_PROP_POS_FRAMES, first)\n    even_w, even_h = width // 2 * 2, height // 2 * 2  # the encoders want even sizes\n\n    ffmpeg = _ffmpeg()\n    cmd = [ffmpeg, "-y", "-f", "rawvideo", "-pix_fmt", "rgba" if background is None else "bgr24",\n           "-s", f"{even_w}x{even_h}", "-r", f"{fps:.6f}", "-i", "-"]\n    with_audio = keep_audio\n    if with_audio:\n        cmd += ["-ss", f"{start:.3f}"]\n        if end is not None:\n            cmd += ["-t", f"{max(0.0, end - start):.3f}"]\n        cmd += ["-i", src]\n    cmd += ["-map", "0:v:0"] + (["-map", "1:a:0?"] if with_audio else [])\n    if background is None:\n        cmd += ["-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "30",\n                "-auto-alt-ref", "0"]\n        audio_codec = "libopus"\n    else:\n        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"]\n        audio_codec = "aac"\n    if with_audio:\n        cmd += ["-c:a", audio_codec, "-b:a", "192k", "-shortest"]\n    cmd.append(out)\n\n    log = tempfile.TemporaryFile()\n    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log,\n                            creationflags=_NO_WINDOW)\n    stopped = False\n    failed = None\n    done = 0\n    try:\n        for _ in range(count):\n            if cancel and cancel():\n                stopped = True\n                break\n            ok, frame = cap.read()\n            if not ok:\n                break\n            frame = frame[:even_h, :even_w]\n            alpha = alpha_of_bgr(frame, model_key)\n            if background is None:\n                rgba = cv2.cvtColor(frame, cv2.COLOR_BGR2RGBA)\n                rgba[:, :, 3] = alpha\n                data = rgba\n            else:\n                bgr_fill = np.array(background[::-1], dtype=np.float32)\n                a = (alpha.astype(np.float32) / 255.0)[:, :, None]\n                data = (frame * a + bgr_fill * (1.0 - a)).astype(np.uint8)\n            try:\n                proc.stdin.write(np.ascontiguousarray(data).tobytes())\n            except (BrokenPipeError, OSError):\n                failed = True  # FFmpeg quit early; its log says why\n                break\n            done += 1\n            if progress:\n                progress(done, count)\n    finally:\n        cap.release()\n        try:\n            proc.stdin.close()\n        except OSError:\n            pass\n        if stopped:\n            proc.kill()\n        proc.wait()\n    if stopped:\n        log.close()\n        if os.path.exists(out):\n            os.remove(out)\n        return None\n    if proc.returncode or failed:\n        log.seek(0)\n        tail = log.read().decode("utf-8", "ignore").strip().splitlines()[-3:]\n        log.close()\n        raise RuntimeError(" ".join(tail) or "FFmpeg could not save the video.")\n    log.close()\n    return out\n\n\n# ---------------------------------------------------------------------------\n# A GIF\n# ---------------------------------------------------------------------------\ndef rgba_to_gif_frame(rgba, colors=255):\n    """An RGBA frame as a palette image whose see-through pixels use palette slot 255."""\n    from PIL import Image\n    alpha = rgba.getchannel("A")\n    frame = rgba.convert("RGB").quantize(colors=max(2, min(255, colors)), method=Image.Quantize.FASTOCTREE)\n    frame.paste(255, alpha.point(lambda a: 255 if a < 128 else 0))\n    frame.info["transparency"] = 255\n    return frame\n\n\ndef save_gif(frames, out, durations, loop=0, colors=256):\n    """Save PIL frames as a GIF. Frames may be RGBA (see-through) or RGB. `colors` caps the\n    palette (fewer colours: a smaller, rougher GIF)."""\n    if frames[0].mode == "RGBA":\n        frames = [rgba_to_gif_frame(f, min(colors, 255)) for f in frames]\n        frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations,\n                       loop=loop, transparency=255, disposal=2)\n        return\n    if colors < 256:\n        frames = [f.quantize(colors=colors) for f in frames]\n    frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations,\n                   loop=loop, disposal=2)\n\n\ndef remove_gif(src, out, model_key, background, progress=None, cancel=None):\n    """Remove the background from every frame of a GIF and save the result to out (a .gif).\n    Returns out, or None if cancel() said to stop."""\n    from PIL import Image, ImageSequence\n    gif = Image.open(src)\n    n = getattr(gif, "n_frames", 1)\n    frames, durations = [], []\n    for i, frame in enumerate(ImageSequence.Iterator(gif), 1):\n        if cancel and cancel():\n            return None\n        durations.append(frame.info.get("duration", gif.info.get("duration", 100)) or 100)\n        frames.append(remove_pil(_flatten(frame), model_key, background))\n        if progress:\n            progress(i, n)\n    save_gif(frames, out, durations, loop=gif.info.get("loop", 0))\n    return out\n\n\ndef _flatten(frame):\n    """A GIF frame with its own see-through bits put on white, since the AI model reads RGB."""\n    from PIL import Image\n    rgba = frame.convert("RGBA")\n    base = Image.new("RGBA", rgba.size, (255, 255, 255, 255))\n    return Image.alpha_composite(base, rgba).convert("RGB")\n')
 
 import cv2
 from PIL import Image, ImageTk
@@ -98,7 +96,6 @@ PALETTE = [
 # something too thin already, and to stop Mark In/Out from squeezing a
 # touching neighbor down to zero length (a zero-length segment can never
 # be edited again -- its own start/end clamp to each other).
-MIN_SEG_LEN = 0.1
 
 
 def _ffmpeg_path():
@@ -221,7 +218,7 @@ def build(parent, root):
     cutout_row.pack(fill="x", padx=8, pady=(0, 8))
 
     keep_audio_var = tk.BooleanVar(value=True)
-    reencode_var = tk.BooleanVar(value=False)
+    fast_copy_var = tk.BooleanVar(value=False)
     separate_var = tk.BooleanVar(value=False)  # True = separate files, False = merged file
 
     def toggle_separate():
@@ -428,8 +425,11 @@ def build(parent, root):
         segs = state["segments"]
         segs.sort(key=lambda s: s["start"])
 
+    def frame_duration():
+        return 1.0 / state["fps"]
+
     def current_time():
-        return state["current_frame"] / max(1.0, state["fps"])
+        return state["current_frame"] / state["fps"]
 
     def redraw_seg_bar():
         if not state["alive"]:
@@ -615,15 +615,15 @@ def build(parent, root):
 
     def find_gaps():
         """Free (uncovered) ranges of the timeline, sorted left to right,
-        each at least MIN_SEG_LEN long."""
+        each at least frame_duration() long."""
         segs = sorted(state["segments"], key=lambda s: s["start"])
         gaps = []
         prev_end = 0.0
         for s in segs:
-            if s["start"] - prev_end > MIN_SEG_LEN:
+            if s["start"] - prev_end > frame_duration():
                 gaps.append((prev_end, s["start"]))
             prev_end = max(prev_end, s["end"])
-        if state["duration"] - prev_end > MIN_SEG_LEN:
+        if state["duration"] - prev_end > frame_duration():
             gaps.append((prev_end, state["duration"]))
         return gaps
 
@@ -675,11 +675,11 @@ def build(parent, root):
         # No free space anywhere -- fall back to splitting.
         target = state["active"] if state["active"] in segs else segs[0]
         t = current_time()
-        if t - target["start"] < 0.05 or target["end"] - t < 0.05 or not (target["start"] <= t <= target["end"]):
+        if t - target["start"] < frame_duration() - 1e-9 or target["end"] - t < frame_duration() - 1e-9 or not (target["start"] <= t <= target["end"]):
             # Playhead is right at (or outside) this segment's edge --
             # fall back to its midpoint instead of refusing.
-            t = (target["start"] + target["end"]) / 2
-        if target["end"] - target["start"] < 2 * MIN_SEG_LEN:
+            t = round((target["start"] + target["end"]) * state["fps"] / 2) / state["fps"]
+        if target["end"] - target["start"] < 2 * frame_duration():
             status.config(text="This segment is too short to split further.", fg=theme.DANGER)
             return
         new_seg = make_segment(t, target["end"])
@@ -765,7 +765,7 @@ def build(parent, root):
                 a = max(0.0, min(float(s["start"]), dur))
                 b = max(0.0, min(float(s["end"]), dur))
                 color = s["color"] if isinstance(s.get("color"), str) else PALETTE[0]
-                if b - a >= 0.01:
+                if b > a:
                     fixed.append({"name": str(s["name"]), "start": a, "end": b, "color": color})
             except (KeyError, TypeError, ValueError):
                 continue
@@ -866,14 +866,10 @@ def build(parent, root):
         redraw_segment_panel()
         refresh_playlist()
 
-    def remove_video(ask=True):
+    def remove_video():
         """Take the video on screen out of the trimmer. The file itself stays on disk."""
         path = state["path"]
         if path is None:
-            return
-        if ask and path in state["edited"]:   # only Undo-less work would be lost: ask first
-            confirm.ask("Remove this video and its segments from the trimmer? The file stays on your computer.",
-                        on_yes=lambda: remove_video(ask=False), confirm_text="Remove", pack_kw=confirm_kw)
             return
         playlist = state["playlist"]
         index = playlist.index(path) if path in playlist else 0
@@ -889,13 +885,9 @@ def build(parent, root):
             show_empty()
         status.config(text=f"Removed {name}. The file is still on your computer.", fg=theme.FG_MUTED)
 
-    def clear_all(ask=True):
+    def clear_all():
         """Clear: every video and segment off the screen. Files are never touched."""
         if state["path"] is None:
-            return
-        if ask and state["edited"]:
-            confirm.ask("Remove all videos and their segments from the trimmer? The files stay on your computer.",
-                        on_yes=lambda: clear_all(ask=False), confirm_text="Clear", pack_kw=confirm_kw)
             return
         state["playlist"] = []
         state["memory"].clear()
@@ -1012,7 +1004,7 @@ def build(parent, root):
                 return
             was_playing = state["playing"]
             state["playing"] = False
-            frame_no = max(0, min(int(frame_no), state["total_frames"] - 1))
+            frame_no = max(0, min(round(frame_no), state["total_frames"] - 1))
             cap.set(cv2.CAP_PROP_POS_FRAMES, frame_no)
             ret, frame = cap.read()
             if ret:
@@ -1109,7 +1101,7 @@ def build(parent, root):
                 cap = state["cap"]
                 if cap is None:
                     continue
-                frame_no = max(0, min(int(target), state["total_frames"] - 1))
+                frame_no = max(0, min(round(target), state["total_frames"] - 1))
                 cap.set(cv2.CAP_PROP_POS_FRAMES, frame_no)
                 ret, frame = cap.read()
                 if ret:
@@ -1143,10 +1135,11 @@ def build(parent, root):
         state["tick"] = root.after(15, ui_tick)
 
     def _request_scrub(event):
-        w = max(1, timeline.winfo_width())
-        lo, hi = 0, max(1, state["total_frames"] - 1)
-        frac = max(0.0, min(1.0, event.x / w))
-        state["scrub_target"] = lo + frac * (hi - lo)
+        # Use the slider's actual travel, excluding the knob's margins.
+        hi = max(1, state["total_frames"] - 1)
+        left, right = timeline.coords(0)[0], timeline.coords(hi)[0]
+        frac = max(0.0, min(1.0, (event.x - left) / max(1, right - left)))
+        state["scrub_target"] = round(frac * hi)
         state["scrub_event"].set()
 
     def _timeline_press(event):
@@ -1260,14 +1253,14 @@ def build(parent, root):
         a new in-point would silently snap back to where it already was.
         Now moving past a touching neighbor's edge shrinks that neighbor
         to match, like dragging the shared cut point between two clips.
-        The floor leaves the neighbor at least MIN_SEG_LEN long -- letting
+        The floor leaves the neighbor at least frame_duration() long -- letting
         it go all the way to the neighbor's own start would collapse the
         neighbor to zero length, and a zero-length segment can never be
         edited again afterwards (its own start/end clamp to each other,
         so its Mark In/Out silently stop responding no matter where the
         playhead is). 0 if there's no left neighbor at all.
 
-        The ceiling used to be seg["end"] - MIN_SEG_LEN -- i.e. the start
+        The ceiling used to be seg["end"] - frame_duration() -- i.e. the start
         could never move past the segment's OWN current end, no matter how
         much free timeline sat beyond it. That's not a wall you'd notice
         as an error: the playhead could be seconds past the segment's end,
@@ -1281,20 +1274,20 @@ def build(parent, root):
         """
         prev = prev_neighbor(seg)
         nxt = next_neighbor(seg)
-        lo = (prev["start"] + MIN_SEG_LEN) if prev is not None else 0.0
-        hi = (nxt["end"] - MIN_SEG_LEN) if nxt is not None else state["duration"]
-        new_start = max(lo, min(desired, hi))
+        lo = (prev["start"] + frame_duration()) if prev is not None else 0.0
+        hi = (nxt["end"] - frame_duration()) if nxt is not None else state["duration"]
+        new_start = max(lo, min(desired, hi - frame_duration()))
         seg["start"] = new_start
         if prev is not None and new_start < prev["end"]:
             prev["end"] = new_start
-        if seg["end"] < new_start + MIN_SEG_LEN:
-            seg["end"] = min(hi, new_start + MIN_SEG_LEN)
+        if seg["end"] < new_start + frame_duration():
+            seg["end"] = min(hi, new_start + frame_duration())
             if nxt is not None and seg["end"] > nxt["start"]:
                 nxt["start"] = seg["end"]
 
     def set_end(seg, desired):
         """Mirror of set_start for the right edge -- same fix applies:
-        the floor used to be seg["start"] + MIN_SEG_LEN, so Mark Out
+        the floor used to be seg["start"] + frame_duration(), so Mark Out
         could never move before the segment's own current start even
         with free space to the left. Now the floor is the previous
         neighbor's territory (or 0), and moving the end there drags the
@@ -1302,14 +1295,14 @@ def build(parent, root):
         """
         prev = prev_neighbor(seg)
         nxt = next_neighbor(seg)
-        hi = (nxt["end"] - MIN_SEG_LEN) if nxt is not None else state["duration"]
-        lo = (prev["start"] + MIN_SEG_LEN) if prev is not None else 0.0
-        new_end = min(hi, max(desired, lo))
+        hi = (nxt["end"] - frame_duration()) if nxt is not None else state["duration"]
+        lo = (prev["start"] + frame_duration()) if prev is not None else 0.0
+        new_end = min(hi, max(desired, lo + frame_duration()))
         seg["end"] = new_end
         if nxt is not None and new_end > nxt["start"]:
             nxt["start"] = new_end
-        if seg["start"] > new_end - MIN_SEG_LEN:
-            seg["start"] = max(lo, new_end - MIN_SEG_LEN)
+        if seg["start"] > new_end - frame_duration():
+            seg["start"] = max(lo, new_end - frame_duration())
             if prev is not None and seg["start"] < prev["end"]:
                 prev["end"] = seg["start"]
 
@@ -1404,7 +1397,7 @@ def build(parent, root):
         topbar_inner, text="🔊 Keep audio", variable=keep_audio_var, bg=theme.BG_PANEL,
     ).pack(side="left", padx=(0, 16))
     theme.Checkbutton(
-        topbar_inner, text="Frame-accurate (re-encode, slower)", variable=reencode_var, bg=theme.BG_PANEL,
+        topbar_inner, text="Fast copy (cuts at keyframes)", variable=fast_copy_var, bg=theme.BG_PANEL,
     ).pack(side="left", padx=(0, 16))
     remove_bg_var = tk.BooleanVar(value=False)
     theme.Checkbutton(
@@ -1454,7 +1447,7 @@ def build(parent, root):
                 device_args = gpu_video.hw_device_args(ffmpeg, want="h264")
                 vf_parts = gpu_video.upload_filter_parts(ffmpeg, want="h264")
         cmd = [
-            ffmpeg, "-y", *device_args, "-i", src, "-ss", f"{start:.3f}", "-t", f"{duration:.3f}",
+            ffmpeg, "-y", *device_args, "-i", src, "-ss", f"{start:.6f}", "-t", f"{duration:.6f}",
         ]
         if vf_parts:
             cmd += ["-vf", ",".join(vf_parts)]
@@ -1625,7 +1618,7 @@ def build(parent, root):
         status.config(text="Removing the background\u2026" if cut else "Exporting...", fg=theme.FG_MUTED)
         job["thread"] = threading.Thread(
             target=export_worker,
-            args=(job, state["path"], segments, not reencode_var.get(), not separate_var.get(),
+            args=(job, state["path"], segments, fast_copy_var.get(), not separate_var.get(),
                   keep_audio_var.get(), cut),
             daemon=True)
         job["thread"].start()
@@ -1636,7 +1629,7 @@ def build(parent, root):
         if state["path"] is None:
             status.config(text="Open a video first.", fg=theme.DANGER)
             return
-        segments = [s for s in state["segments"] if s["end"] - s["start"] > 0.01]
+        segments = [s for s in state["segments"] if s["end"] > s["start"]]
         if not segments:
             status.config(text="Add at least one segment before exporting.", fg=theme.DANGER)
             return
@@ -1654,8 +1647,13 @@ def build(parent, root):
             cut = (bgr.MODEL_KEYS[bg_model_var.get()], bgr.BACKGROUNDS[bg_fill_var.get()])
         # hand the export thread copies; the cards on screen keep their widgets
         segments = [{k: v for k, v in seg.items() if k != "_widgets"} for seg in segments]
-        if cut and not os.path.isfile(os.path.join(bgr.MODEL_CACHE_DIR, cut[0] + ".onnx")):
-            confirm.ask("The first time, this downloads a model (up to about 180 MB) into Files/Video Trimmer/rembg. Download it?",
+        try:
+            missing = cut and not aio_djinn.model_path(TOOL, cut[0] + ".onnx").is_file()
+        except aio_djinn.DjinnError as exc:
+            status.config(text=str(exc), fg=theme.DANGER)
+            return
+        if missing:
+            confirm.ask("The first time, this downloads a model (up to about 180 MB) into Files/Video Trimmer/models. Download it?",
                         on_yes=lambda: start_export(segments, out_dir, cut), confirm_text="Download",
                         pack_kw=confirm_kw)
             return

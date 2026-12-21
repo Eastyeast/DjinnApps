@@ -465,6 +465,10 @@ def build(parent, root):
                 daemon=True,
             ).start()
 
+        if not move and conflict_mode != "overwrite":
+            confirm_bar.hide()
+            do_merge()
+            return
         confirm_bar.ask(
             f"{verb.capitalize()} the contents of {len(state['sources'])} folder(s) into "
             f"{dest}?{overwrite_note}",

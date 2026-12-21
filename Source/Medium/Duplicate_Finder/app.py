@@ -797,11 +797,8 @@ def build(parent, root):
     delete_btn.config(state="disabled")
 
     def clear_all():
-        if state["groups"] and not state["busy"]:
-            ask_confirm("Clear the folders and results? No files are deleted.", do_clear)
-            confirm_yes_btn.config(text="Yes, clear")
-        else:
-            do_clear()
+        _confirm_no()
+        do_clear()
 
     def do_clear():
         """Reset the tool: forget the folders and the scan results. Never

@@ -1,6 +1,6 @@
 {
   "name": "OCR",
-  "version": "1.0",
+  "version": "1.1",
   "icon": "🔎",
   "description": "Read the text out of pictures, edit it, and save it as a .txt file.",
   "djinn_version": "1.0",

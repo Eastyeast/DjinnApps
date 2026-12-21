@@ -460,7 +460,8 @@ def build(parent, root):
     top_bar.pack(fill="x", pady=(0, 10))
     theme.Button(top_bar, "\u2190 Back to notes", command=lambda: go_back()).pack(side="left")
 
-    confirm_bar = theme.ConfirmBar(right, confirm_text="Save", cancel_text="Cancel", kind="primary")
+    parked = []
+    recent = theme.Button(left, "Resume draft", command=lambda: resume_draft())
 
     name_row = theme.Frame(right)
     name_row.pack(fill="x")
@@ -663,7 +664,7 @@ def build(parent, root):
         def _open():
             load_note_into_editor(entry)
             show_editor()
-        confirm_discard_if_dirty(_open)
+        switch_note(_open)
 
     def make_sticky_widget(filename, name, color, x, y, sticky_id, content=""):
         frame = tk.Frame(
@@ -826,11 +827,12 @@ def build(parent, root):
             os.makedirs(DRAFT_DIR, exist_ok=True)
             tmp = DRAFT_PATH + ".tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump({"file": state["current_file"], "name": name_var.get(),
+                json.dump({"parked": parked, "file": state["current_file"], "name": name_var.get(),
                            "color": state["current_color"], "text": text_widget.get("1.0", "end-1c")}, fh)
             os.replace(tmp, DRAFT_PATH)
-        except OSError:
-            pass
+        except OSError as exc:
+            draft_state["pending"] = True
+            set_status(f"Could not keep the draft: {exc}", "error")
 
     def real_edit(_event=None):
         draft_state["pending"] = True
@@ -839,12 +841,21 @@ def build(parent, root):
 
     def flush_draft():  # save a real edit that is still waiting BEFORE Clear/Undo/Redo changes the text
         if draft_state["pending"]:
+            if draft_state["after"] is not None:
+                root.after_cancel(draft_state["after"])
             write_draft()
 
     def drop_draft():
         draft_state["pending"] = False
         try:
-            os.remove(DRAFT_PATH)
+            if parked:
+                filename, name, color, text = parked[-1]
+                tmp = DRAFT_PATH + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as fh:
+                    json.dump(dict(file=filename, name=name, color=color, text=text, parked=parked[:-1]), fh)
+                os.replace(tmp, DRAFT_PATH)
+            else:
+                os.remove(DRAFT_PATH)
         except OSError:
             pass
 
@@ -904,7 +915,16 @@ def build(parent, root):
 
     text_cache = {}   # filename -> (mtime, lowercased text) so searching doesn't re-read every note
 
+    pending_bind = None
+
+    def bind_selection():
+        nonlocal pending_bind
+        pending_bind = None
+        if tree.winfo_exists():
+            tree.bind("<<TreeviewSelect>>", on_select)
+
     def refresh_list(select_filename=None):
+        nonlocal pending_bind
         query = search_var.get().strip().lower()
         entries = gather_notes()
         if query:
@@ -960,7 +980,9 @@ def build(parent, root):
             _mark_selected_row(tree, select_filename, sel_entry["color"] if sel_entry else None)
         else:
             _mark_selected_row(tree, None)
-        root.after_idle(lambda: tree.bind("<<TreeviewSelect>>", on_select))
+        if pending_bind is not None:
+            root.after_cancel(pending_bind)
+        pending_bind = root.after_idle(bind_selection)
 
     search_var.trace_add("write", lambda *_: refresh_list(state["current_file"]))
 
@@ -978,6 +1000,11 @@ def build(parent, root):
         state["loading"] = False
 
     def load_note_into_editor(entry):
+        for i, draft in enumerate(parked):
+            if draft[0] == entry["filename"]:
+                parked.append(parked.pop(i))
+                resume_draft()
+                return
         path = os.path.join(NOTES_DIR, entry["filename"])
         try:
             with open(path, "r", encoding="utf-8") as f:
@@ -997,28 +1024,46 @@ def build(parent, root):
         set_status(f"Created {_fmt(entry['created'])}   ·   Edited {_fmt(entry['modified'])}", "muted")
         state["loading"] = False
 
-    def confirm_discard_if_dirty(on_ok, on_cancel=None):
-        """Run on_ok if it's OK to move on (saved or discarded). Cancel aborts."""
-        if not state["dirty"]:
-            on_ok()
+    def switch_note(on_ok, on_cancel=None):
+        # Keep unsaved notes available in this session without overwriting a saved note.
+        if state["dirty"]:
+            flush_draft()
+            if draft_state["pending"]:
+                if on_cancel:
+                    on_cancel()
+                return
+            parked.append((state["current_file"], name_var.get(), state["current_color"],
+                           text_widget.get("1.0", "end-1c")))
+            state["dirty"] = False
+            recent.config(text=f"Resume draft ({len(parked)})")
+            recent.pack(fill="x", padx=12, pady=(0, 6), before=list_frame)
+        on_ok()
+
+    def resume_draft():
+        if not parked:
             return
-
-        def save_then():
-            if save_note():
-                on_ok()
-            elif on_cancel:
-                on_cancel()
-
-        confirm_bar.ask(
-            "Save changes to this note first?",
-            on_yes=save_then,
-            on_no=on_cancel,
-            on_alt=lambda: (drop_draft(), on_ok()),
-            confirm_text="Save",
-            cancel_text="Cancel",
-            alt_text="Don't Save",
-            pack_kw=dict(fill="x", pady=(0, 8), before=name_row),
-        )
+        if state["dirty"]:
+            switch_note(lambda: None)
+            if state["dirty"]:
+                return
+            filename, name, color, text = parked.pop(-2)
+        else:
+            filename, name, color, text = parked.pop()
+        if not parked:
+            recent.pack_forget()
+        else:
+            recent.config(text=f"Resume draft ({len(parked)})")
+        clear_editor(color)
+        state["loading"] = True
+        state["current_file"] = filename if filename in meta else None
+        name_var.set(name)
+        text_widget.insert("1.0", text)
+        text_widget.edit_reset()
+        text_widget.edit_modified(False)
+        state.update(loading=False, dirty=True)
+        show_editor()
+        refresh_list(state["current_file"])
+        set_status("Draft restored. Save to keep it.", "info")
 
     # ---- view switching (list <-> editor) ----------------------------------
     def show_list():
@@ -1046,7 +1091,7 @@ def build(parent, root):
         refresh_list(state["current_file"])
 
     def go_back():
-        confirm_discard_if_dirty(
+        switch_note(
             lambda: (show_list(), refresh_list(state["current_file"])),
         )
 
@@ -1056,7 +1101,7 @@ def build(parent, root):
 
     def goto_board():
         if state["view"] == "editor":
-            confirm_discard_if_dirty(
+            switch_note(
                 show_board,
                 on_cancel=lambda: refresh_list(state["current_file"]),
             )
@@ -1069,7 +1114,7 @@ def build(parent, root):
             show_editor()
             refresh_list(None)
             name_entry.focus_set()
-        confirm_discard_if_dirty(
+        switch_note(
             proceed,
             on_cancel=lambda: refresh_list(state["current_file"]),
         )
@@ -1092,7 +1137,7 @@ def build(parent, root):
             return
         if entry["filename"] == state["current_file"] and state["view"] == "editor":
             return
-        confirm_discard_if_dirty(
+        switch_note(
             lambda: (load_note_into_editor(entry), show_editor()),
             on_cancel=lambda: refresh_list(state["current_file"]),
         )
@@ -1310,6 +1355,13 @@ def build(parent, root):
         with open(DRAFT_PATH, "r", encoding="utf-8") as fh:
             saved = json.load(fh)
         state["loading"] = True
+        for item in saved.get("parked", []):
+            if (isinstance(item, list) and len(item) == 4 and
+                    (item[0] is None or isinstance(item[0], str)) and all(isinstance(x, str) for x in item[1:])):
+                parked.append(tuple(item))
+        if parked:
+            recent.config(text=f"Resume draft ({len(parked)})")
+            recent.pack(fill="x", padx=12, pady=(0, 6), before=list_frame)
         fname = saved.get("file")
         state["current_file"] = fname if fname in meta and os.path.isfile(os.path.join(NOTES_DIR, fname)) else None
         name_var.set(str(saved.get("name", "")))
@@ -1326,6 +1378,8 @@ def build(parent, root):
         state["loading"] = False
 
     def stop():  # leaving the app: keep a pending edit, remove the temporary Send copies
+        if pending_bind is not None:
+            root.after_cancel(pending_bind)
         if draft_state["after"] is not None:
             try:
                 root.after_cancel(draft_state["after"])

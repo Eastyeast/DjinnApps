@@ -150,7 +150,6 @@ def build(parent, root):
         r.pack(side="bottom", fill="x", padx=14, pady=3)
         rows.append(r)
     actions, options, clipbar, files_bar = rows
-    confirm = theme.ConfirmBar(page)
     status = theme.StatusLine(page)
     status.pack(side="bottom", anchor="w", padx=14)
     info = theme.Label(page, "", muted=True)
@@ -332,12 +331,7 @@ def build(parent, root):
             status.error(problem)
             return
         append = add and s["files"] and not is_video(s["files"]) and not is_video(files)
-        confirm.hide()
-        if s["files"] and not append and files != s["files"]:
-            confirm.ask("Replace the current project?", lambda: load(files, False), confirm_text="Replace",
-                        pack_kw=dict(side="bottom", fill="x", padx=14, pady=3, before=actions))
-        else:
-            load(files, append)
+        load(files, append)
 
     def load(files, append):
         protected_paths.update(files)
@@ -364,7 +358,6 @@ def build(parent, root):
 
     def clear():
         commit_fps()
-        confirm.hide()
         change(dict(empty), real=False, reload=True)
         status.info("Cleared. Undo brings it back.")
 

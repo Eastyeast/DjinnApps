@@ -16,6 +16,7 @@ import shutil
 import sys
 import subprocess
 import socket
+import queue
 import threading
 import time
 import urllib.error
@@ -83,7 +84,29 @@ def _clip_seen_set(h, persist=True):
         pass
 PAGE_FETCH_TIMEOUT = 15
 
-URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
+# Scheme-free links are deliberately limited to recognizable web addresses.
+_WEB_HOST = (r"(?:www\.(?:[a-z0-9-]+\.)+[a-z]{2,63}|"
+             r"(?:(?:m|music)\.)?youtube\.com|youtu\.be|youtube-nocookie\.com)")
+_BARE = re.compile(_WEB_HOST + r"(?::[0-9]+)?(?:[/?#][^\s<>\"'\\]*)?", re.I)
+_LINK = re.compile(r"""(?<![\w@./-])(?:https?://[^\s<>"'\\]+|""" + _BARE.pattern
+                   + r""")(?![\w@.-])""", re.I)
+
+
+def normalize_link(value):
+    value = value.strip()
+    if _BARE.fullmatch(value):
+        value = "https://" + value
+    if not re.fullmatch(r"https?://[^\s<>\"\\]+", value, re.I):
+        return ""
+    try:
+        parts = urllib.parse.urlsplit(value)
+        _ = parts.port  # reject malformed ports
+        if not parts.hostname:
+            return ""
+    except ValueError:
+        return ""
+    return parts.scheme.lower() + "://" + value.split("://", 1)[1]
+
 
 # ---------------------------------------------------------------------------
 # Page media scanner -- pulls real <img>/<video>/<source> URLs out of a page's
@@ -112,18 +135,25 @@ def _looks_like_direct_file(url):
 def _is_video_page_url(url):
     """True for normal webpage URLs that should be handled as one video, not
     scraped for every media asset embedded in the page."""
-    return URL_RE.match(url) and not _looks_like_direct_file(url)
+    return bool(normalize_link(url)) and not _looks_like_direct_file(url)
 
 
 def _env():
     env = dict(os.environ)
     packages = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packages")
     env["PYTHONPATH"] = os.pathsep.join([packages, os.path.dirname(os.path.abspath(aio_paths.__file__))])
+    env["PYTHONIOENCODING"] = "utf-8"
     return env
 
 
+def _node_path():
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packages", "nodejs_wheel")
+    return os.path.join(base, "node.exe" if os.name == "nt" else "bin/node")
+
+
 def spawn(cmd):
-    return subprocess.Popen(cmd, env=_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    env = _env()
+    return subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace", start_new_session=os.name != "nt",
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
@@ -148,9 +178,10 @@ _TITLE_SLOTS = threading.Semaphore(3)  # dropping a long list must not start hun
 
 def _ytdlp_get_title(url):
     """Get the video's real title without downloading it."""
-    cmd = [sys.executable, "-m", "yt_dlp", "--no-playlist", "--skip-download", "--print", "%(title)s", url]
+    cmd = [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-cache-dir",
+           "--js-runtimes", "node:" + _node_path(), "--no-playlist", "--skip-download", "--print", "%(title)s", url]
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=30, env=_env(),
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=30, env=_env(),
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if p.returncode == 0:
             title = (p.stdout or "").strip().splitlines()
@@ -159,6 +190,24 @@ def _ytdlp_get_title(url):
     except Exception:
         pass
     return None
+
+
+def youtube_link(url):
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        return (parsed.scheme in ("http", "https") and parsed.username is None
+                and parsed.port in (None, 80, 443) and parsed.hostname in {
+                    "youtube.com", "www.youtube.com", "music.youtube.com",
+                    "m.youtube.com", "youtu.be", "www.youtu.be",
+                    "youtube-nocookie.com", "www.youtube-nocookie.com"})
+    except ValueError:
+        return False
+
+
+def sign_in_error(message):
+    return any(word in (message or "").lower() for word in (
+        "sign in to confirm", "sign-in verification", "sign in to verify",
+        "youtube session", "youtube cookies"))
 
 
 def run_job(url, stage):
@@ -202,13 +251,17 @@ def run_job(url, stage):
 
     opts = {
         "noplaylist": True,
+        "concurrent_fragment_downloads": 1,
         "format": "bv*+ba/b",
         "merge_output_format": "mp4",
-        "remuxvideo": "mp4",
+        "js_runtimes": {"node": {"path": _node_path()}},
+        "cachedir": False,
+        "windowsfilenames": True,
+        "postprocessors": [{"key": "FFmpegVideoRemuxer", "preferedformat": "mp4"}],
         "outtmpl": os.path.join(stage, "%(title)s.%(ext)s"),
         "progress_hooks": [hook],
         "quiet": True,
-        "no_warnings": True,
+        "no_warnings": False,
         "continuedl": True,
         "overwrites": False,
     }
@@ -292,6 +345,8 @@ def _ytdlp_download(item, progress_callback):
         return False, None, "Paused"
     if proc.returncode == 0 and saved and os.path.isfile(saved):
         return True, saved, ""
+    if youtube_link(item["url"]) and any(sign_in_error(line) for line in tail):
+        return False, None, "YouTube requires sign-in verification."
     return False, None, (tail[-1] if tail else "yt-dlp could not download this video.")
 
 
@@ -542,11 +597,33 @@ def _save_queue_state(items):
 
 def build(parent, root):
     container = theme.Frame(parent)
+    callbacks = queue.SimpleQueue()
+
+    def post_ui(fn, *args):
+        callbacks.put((fn, args))
+
+    def drain_ui():
+        if not state["alive"]:
+            return
+        state["ui_poll"] = root.after(25, drain_ui)
+        for _ in range(100):
+            try:
+                fn, args = callbacks.get_nowait()
+            except queue.Empty:
+                break
+            fn(*args)
+
 
     state = {"items": [], "rows": {}, "active_count": 0, "alive": True, "next_num": 1,
               "clipboard_after_id": None, "last_clipboard": None, "scanner_win": None}
 
     theme.Title(container, "Download Manager", size=13).pack(anchor="w", padx=12, pady=(8, 2))
+    notice = theme.Label(
+        container, text="YouTube downloads aren’t working right now. YouTube thinks we’re a robot. Rude.",
+        fg=theme.WARNING, wraplength=760, justify="left",
+    )
+    notice.pack(anchor="w", padx=12, pady=(0, 3))
+    container.bind("<Configure>", lambda event: notice.config(wraplength=max(100, event.width - 32)), add="+")
     theme.Label(
         container,
         text="Paste download links (one per line). Pause/resume works when the server supports it.",
@@ -578,16 +655,6 @@ def build(parent, root):
 
     def wipe_box():
         url_box.delete("1.0", "end")
-
-    def clear_box():
-        if url_box.get("1.0", "end-1c").strip():
-            ask("Clear the links you typed?", wipe_box)
-        else:
-            wipe_box()
-
-    input_actions = theme.Frame(input_frame)
-    input_actions.pack(anchor="e")
-    theme.Button(input_actions, "Clear", clear_box, size=9).pack(side="left", padx=2)
 
     dest_row = theme.Frame(container)
     dest_row.pack(fill="x", padx=12, pady=(0, 4))
@@ -678,7 +745,7 @@ def build(parent, root):
             overall_label.config(text=f"Overall: {pct}% — {speed_txt}")
         else:
             overall_bar.config(value=0)
-            overall_label.config(text="Overall: calculating...")
+            overall_label.config(text="Overall: calculating..." if items else "")
 
     def save_queue():
         if state["items"] or os.path.exists(STATE_FILE):
@@ -687,6 +754,11 @@ def build(parent, root):
     # ------------------------------------------------------------------
     # Row widgets
     # ------------------------------------------------------------------
+    def open_youtube(item):
+        import webbrowser
+        if youtube_link(item["url"]):
+            webbrowser.open_new_tab(item["url"])
+
     def build_row(item):
         row = theme.Panel(list_outer)
         row.pack(fill="x", pady=3)
@@ -719,10 +791,15 @@ def build(parent, root):
             and item["dest_path"].lower().endswith(SEND_TYPES) else [])
         send_btn.pack(side="left", padx=4)
 
+        auth = theme.Frame(row)
+        theme.Button(auth, "Open YouTube", size=9,
+                     command=lambda: open_youtube(item)).pack(side="left", padx=4)
+        theme.Label(auth, "YouTube requires verification before it will provide this video.",
+                    muted=True, size=9).pack(side="left", padx=4)
         empty_label.pack_forget()
         bind_wheel(row)
         state["rows"][item["id"]] = {
-            "row": row, "name_label": name_label, "status_label": status_label,
+            "row": row, "auth": auth, "name_label": name_label, "status_label": status_label,
             "bar": bar, "pause_btn": pause_btn, "cancel_btn": cancel_btn, "folder_btn": folder_btn, "send_btn": send_btn,
         }
         refresh_row(item)
@@ -764,6 +841,11 @@ def build(parent, root):
             widgets["bar"].config(value=100)
         else:
             status_txt = status
+        if status == "Error" and youtube_link(item["url"]) and sign_in_error(item.get("error")):
+            status_txt = "YouTube requires sign-in verification."
+            widgets["auth"].pack(fill="x", padx=8, pady=(0, 6))
+        else:
+            widgets["auth"].pack_forget()
         widgets["status_label"].config(text=status_txt)
 
         # Buttons reflect current state.
@@ -796,7 +878,7 @@ def build(parent, root):
             return
         item["_last_ui"] = now
         if state["alive"]:
-            root.after(0, refresh_row, item)
+            post_ui(refresh_row, item)
 
     # ------------------------------------------------------------------
     # Download worker
@@ -880,14 +962,14 @@ def build(parent, root):
                     item["speed"] = 0
                     item["eta"] = None
                     push_update(item, force=True)
-                    root.after(0, save_queue)
+                    post_ui(save_queue)
                     return
                 if err == "Canceled" or item["cancel_flag"]:
                     raise _Canceled()
                 if not ok or not staged:
                     raise RuntimeError(err or "yt-dlp could not download this video.")
                 if state["alive"]:
-                    root.after(0, finish_video, item, job, staged)
+                    post_ui(finish_video, item, job, staged)
                 return
 
             resume_from = os.path.getsize(part_path) if os.path.exists(part_path) else 0
@@ -901,7 +983,7 @@ def build(parent, root):
                     raise _Canceled()
                 item["status"] = "Paused"
                 push_update(item, force=True)
-                root.after(0, save_queue)
+                post_ui(save_queue)
                 return
             item["_resp"] = resp
             try:
@@ -961,7 +1043,7 @@ def build(parent, root):
                         if item["pause_flag"]:
                             item["status"] = "Paused"
                             push_update(item, force=True)
-                            root.after(0, save_queue)
+                            post_ui(save_queue)
                             return
                         try:
                             chunk = resp.read(CHUNK_SIZE)
@@ -990,7 +1072,7 @@ def build(parent, root):
             if total and item["downloaded_bytes"] < total:  # the server hung up early: not a whole file
                 raise RuntimeError("The download stopped early. Press Retry to carry on.")
             if state["alive"]:
-                root.after(0, finish_direct, item, job, part_path)
+                post_ui(finish_direct, item, job, part_path)
 
         except _Canceled:
             try:
@@ -1007,8 +1089,8 @@ def build(parent, root):
         finally:
             state["active_count"] -= 1
             if state["alive"]:
-                root.after(0, scheduler_tick)
-                root.after(0, save_queue)
+                post_ui(scheduler_tick)
+                post_ui(save_queue)
 
     def scheduler_tick():
         if not state["alive"]:
@@ -1018,9 +1100,14 @@ def build(parent, root):
         except (tk.TclError, ValueError):
             max_c = 10
         while state["active_count"] < max_c:
-            nxt = next((it for it in state["items"] if it["status"] == "Queued"), None)
+            # Keep one YouTube request active, without blocking other sites.
+            busy = any(it["status"] in ("Connecting", "Downloading") and youtube_link(it["url"])
+                       for it in state["items"])
+            nxt = next((it for it in state["items"] if it["status"] == "Queued"
+                        and not (busy and youtube_link(it["url"]))), None)
             if nxt is None:
                 break
+            nxt["status"] = "Connecting"
             nxt["cancel_flag"] = False
             nxt["pause_flag"] = False
             state["active_count"] += 1
@@ -1094,8 +1181,8 @@ def build(parent, root):
         raw = url_box.get("1.0", tk.END)
         urls = []
         for line in raw.splitlines():
-            line = line.strip()
-            if line and (line.startswith("http://") or line.startswith("https://")):
+            line = normalize_link(line)
+            if line:
                 urls.append(line)
         return urls
 
@@ -1104,9 +1191,21 @@ def build(parent, root):
 
     def _enqueue_urls(urls, start=False):
         """Create queue items for URLs not already present. Returns count added."""
-        urls = [u for u in urls if u not in _existing_urls()]
+        requested = dict.fromkeys(urls)
+        existing = _existing_urls()
+        urls = [u for u in requested if u not in existing]
+        restarted = 0
+        if start:
+            for item in state["items"]:
+                if item["url"] in requested and item["status"] in ("Error", "Canceled", "Paused", "Queued"):
+                    item.update(status="Queued", error="")
+                    refresh_row(item)
+                    restarted += 1
         if not urls:
-            return 0
+            if restarted:
+                save_queue()
+                scheduler_tick()
+            return restarted
         dest = dest_var.get().strip() or DOWNLOAD_DIR
         try:
             os.makedirs(dest, exist_ok=True)
@@ -1115,7 +1214,13 @@ def build(parent, root):
             return 0
         for url in urls:
             method = "direct" if _looks_like_direct_file(url) else "yt_dlp"
-            filename = _guess_filename(url) if method == "direct" else "Video (getting title...)"
+            # The download resolves the title. Don't request YouTube twice.
+            if youtube_link(url):
+                filename = "YouTube video"
+            elif method == "direct":
+                filename = _guess_filename(url)
+            else:
+                filename = "Video" if start else "Video (getting title...)"
             item = {
                 "id": uuid.uuid4().hex,
                 "url": url,
@@ -1135,37 +1240,37 @@ def build(parent, root):
             }
             state["items"].append(item)
             build_row(item)
-            if method == "yt_dlp":
+            if method == "yt_dlp" and not start and not youtube_link(url):
                 threading.Thread(target=_resolve_video_title, args=(item,), daemon=True).start()
         update_totals()
         save_queue()
         if start:
             scheduler_tick()
-        return len(urls)
+        return len(urls) + restarted
 
     def _resolve_video_title(item):
         with _TITLE_SLOTS:
             if not state["alive"]:
                 return
             title = _ytdlp_get_title(item["url"])
-        if title and item in state["items"] and item["filename"] == "Video (getting title...)":
-            item["filename"] = title
-            item["dest_path"] = os.path.join(os.path.dirname(item["dest_path"]), title)
+        if state["alive"] and item in state["items"] and item["filename"] == "Video (getting title...)":
+            item["filename"] = title or "Video"
+            # The display title can contain slashes. Only finish_video sets the final path.
             push_update(item, force=True)
             if state["alive"]:
-                root.after(0, save_queue)
+                post_ui(save_queue)
 
     def add_urls(start=False):
         urls = parse_urls()
         if not urls:
-            status.warning("Paste at least one http(s):// link first.")
+            status.warning("Paste a link such as www.youtube.com/watch?v=… or https://example.com/file.")
             return
         added = _enqueue_urls(urls, start=start)
         wipe_box()
         if added == 0:
             status.info("Those link(s) are already in the queue.")
         else:
-            status.success(f"Added {added} item(s) to the queue.")
+            status.success(f"Queued {added} item(s).")
 
     # ------------------------------------------------------------------
     # Clipboard watcher -- while this tab is open, any http(s) link the
@@ -1190,9 +1295,9 @@ def build(parent, root):
                 clip_dbg["last_read"] = content
             h = _clip_hash(content)
             if content and h != _clip_seen_get():
-                candidate = content.strip()
-                _clip_seen_set(h, persist=bool(URL_RE.match(candidate)))
-                if not URL_RE.match(candidate):
+                candidate = normalize_link(content)
+                _clip_seen_set(h, persist=bool(candidate))
+                if not candidate:
                     _clip_log(f"read <non-link text, {len(content)} chars> -> ignored, not a link")
                 elif candidate in _existing_urls():
                     _clip_log(f"read {_clip_short(content)} -> ignored, already in the queue")
@@ -1204,7 +1309,7 @@ def build(parent, root):
                     if added:
                         update_totals()
             elif fresh_read and content:
-                shown = _clip_short(content) if URL_RE.match(content.strip()) else f"<non-link text, {len(content)} chars>"
+                shown = _clip_short(content) if normalize_link(content) else f"<non-link text, {len(content)} chars>"
                 _clip_log(f"read {shown} -> skipped, already handled earlier")
         state["clipboard_after_id"] = root.after(CLIPBOARD_POLL_MS, poll_clipboard)
 
@@ -1227,24 +1332,31 @@ def build(parent, root):
                 refresh_row(it)
         save_queue()
 
-    def clear_completed():
-        if any(it["status"] == "Completed" for it in state["items"]):
-            ask("Remove finished downloads from the list? Files are kept.", do_clear_completed)
-
-    def do_clear_completed():
-        keep = []
-        for it in state["items"]:
-            if it["status"] == "Completed":
-                widgets = state["rows"].pop(it["id"], None)
-                if widgets:
-                    widgets["row"].destroy()
-            else:
-                keep.append(it)
-        state["items"] = keep
-        if not state["items"]:
-            empty_label.pack(anchor="w", pady=8)
+    def clear_all():
+        """Stop transfers and forget the queue without deleting any files."""
+        confirm.hide()
+        wipe_box()
+        status.clear()
+        if clipboard_var.get():
+            try:
+                content = root.clipboard_get()
+            except tk.TclError:
+                content = ""
+            if normalize_link(content):
+                _clip_seen_set(_clip_hash(content))
+        previous, state["items"] = state["items"], []
+        for item in previous:
+            if item["status"] in ("Downloading", "Connecting"):
+                item["pause_flag"] = True
+                _interrupt(item)
+        for widgets in state["rows"].values():
+            widgets["row"].destroy()
+        state["rows"].clear()
+        empty_label.pack(anchor="w", pady=8)
+        list_canvas.yview_moveto(0)
         update_totals()
         save_queue()
+        url_box.focus_set()
 
     def add_from_clipboard():
         """Queue whatever link(s) are on the clipboard right now.
@@ -1272,7 +1384,7 @@ def build(parent, root):
 
     theme.Button(action_row, "Start All", command=start_all, kind="info").pack(side="left", padx=3)
     theme.Button(action_row, "Stop All", command=pause_all, kind="danger").pack(side="left", padx=3)
-    theme.Button(action_row, "Clear Completed", command=clear_completed).pack(side="left", padx=3)
+    theme.Button(action_row, "Clear", command=clear_all).pack(side="left", padx=3)
 
     # ------------------------------------------------------------------
     # Restore whatever was queued/paused last time this tool was open.
@@ -1292,15 +1404,13 @@ def build(parent, root):
     # Drag & drop: links dragged from a browser, dropped text, or text /
     # .url / .html / .csv files containing links (one or many).
     # ------------------------------------------------------------------
-    _link_re = re.compile(r"https?://[^\s<>\"'\\]+", re.IGNORECASE)
-
     def _links_from_text(text):
-        found = []
-        for m in _link_re.findall(text or ""):
-            m = m.rstrip(".,;:)]}>")
-            if m not in found:
-                found.append(m)
-        return found
+        found = {}
+        for match in _LINK.finditer(text or ""):
+            url = normalize_link(match.group().rstrip(".,;:)]}>"))
+            if url:
+                found[url] = None
+        return list(found)
 
     def _is_binary(path):
         try:
@@ -1327,7 +1437,7 @@ def build(parent, root):
                         bad_files += 1
                 else:
                     bad_files += 1
-            elif not files_only and URL_RE.match(it.strip()):
+            elif not files_only and normalize_link(it):
                 links += _links_from_text(it)
             else:
                 bad_files += 1
@@ -1349,8 +1459,11 @@ def build(parent, root):
     theme.Button(action_row, "Open list", command=open_lists).pack(side="left", padx=3)
     container.load = lambda paths: on_drop(paths, files_only=True)
 
+    drain_ui()
+
     def cleanup():
         state["alive"] = False
+        root.after_cancel(state["ui_poll"])
         if state["clipboard_after_id"] is not None:
             root.after_cancel(state["clipboard_after_id"])
             state["clipboard_after_id"] = None

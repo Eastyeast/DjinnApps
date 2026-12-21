@@ -17,3 +17,6 @@ Check applicable terms before redistributing downloaded dependencies or models.
 ## Models and usage
 
 Download or share only content you own, have permission to use, or are otherwise allowed to access. Site and service terms, copyright, privacy and applicable law are separate from the app’s software license.
+
+- **yt-dlp-ejs** — installed through yt-dlp's default extras. [Project and license](https://github.com/yt-dlp/ejs).
+- **nodejs-wheel-binaries** — MIT, community packaging of Node.js. [Wheel project](https://github.com/njzjz/nodejs-wheel) and [Node.js notices](https://github.com/nodejs/node/blob/main/LICENSE).

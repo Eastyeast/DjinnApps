@@ -1,6 +1,6 @@
 {
   "name": "Torrent Client",
-  "version": "1.0",
+  "version": "1.1",
   "icon": "🧲",
   "description": "Download and share torrents. Uses the internet, and uploads to others while seeding.",
   "djinn_version": "1.0",

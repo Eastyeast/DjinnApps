@@ -15,3 +15,6 @@ Check applicable terms before redistributing downloaded dependencies or models.
 ## Models and usage
 
 RapidOCR uses OCR models derived from PaddleOCR (Baidu and PaddleOCR contributors). [Upstream model attribution and license statement](https://rapidai.github.io/RapidOCRDocs/main/en/model_licenses/) identifies Apache-2.0 for the current registered models. Check the applicable model notices for the installed version.
+
+- **python-xlib** — X11 clipboard support, LGPL-2.0-or-later. [Project](https://github.com/python-xlib/python-xlib).
+- **wl-copy** — optional existing Wayland integration. [wl-clipboard](https://github.com/bugaevc/wl-clipboard).

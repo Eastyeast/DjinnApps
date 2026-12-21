@@ -414,9 +414,8 @@ def build(parent, root):
             do(("remove", [(n, i) for n, i in enumerate(STORE.items) if i is it]))
 
     def clear_unpinned():
-        from tkinter import messagebox
         gone = [(n, i) for n, i in enumerate(STORE.items) if not i["pin"]]
-        if not gone or not messagebox.askyesno("Clear", "Clear everything except pinned items?", parent=container):
+        if not gone:
             return
         do(("remove", gone))
         status.success("Cleared everything except pinned items. Undo brings them back.")

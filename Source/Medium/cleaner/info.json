@@ -1,6 +1,6 @@
 {
   "name": "Cleaner",
-  "version": "1.0",
+  "version": "1.1",
   "icon": "🧹",
   "description": "Find and delete temporary and junk files.",
   "djinn_version": "1.0",

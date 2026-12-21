@@ -1810,11 +1810,6 @@ class Cabinet:
             self.pending[k]=self.root.after_idle(finish)
             return 'break'
 
-    def can_restart_directly(self):
-        g=self.game
-        return g.mode=='over' or (
-            g.mode=='ready' and g.remaining==3 and not g.score and not any(g.items.values())
-            and g.spirit<0 and g.element<0 and not g.curse and not g.power)
 
     def press(self,k):
         g=self.game
@@ -1843,20 +1838,12 @@ class Cabinet:
             if k in ('return','1','p'):
                 self.home=False
             elif k in ('n','2'):
-                if self.can_restart_directly():
-                    self.restart()
-                else:
-                    self.ask=True
+                self.restart()
         elif g.done:
             if k=='n':
                 self.restart()
         elif k=='n':
-            if self.can_restart_directly():
-                self.restart()
-            else:
-                self.ask=True
-                g.charge=0
-                self.audio.quiet()
+            self.restart()
         elif g.menu:
             if k=='return':
                 self.restart()

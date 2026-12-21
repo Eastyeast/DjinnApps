@@ -1,6 +1,6 @@
 {
   "name": "Timer & Alarms",
-  "version": "1.0",
+  "version": "1.1",
   "icon": "⏰",
   "description": "Countdown timer, stopwatch and alarms. They keep running after you switch tools.",
   "djinn_version": "1.0",

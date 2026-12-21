@@ -18,7 +18,7 @@ import uuid
 import weakref
 import zipfile
 import tkinter as tk
-from tkinter import colorchooser, filedialog, messagebox
+from tkinter import colorchooser, filedialog
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageGrab, ImageOps, ImageTk
@@ -216,7 +216,6 @@ class ImageEditor:
         """Light up the one button for what a drag on the picture is doing now."""
         for btn in (*self.tool_buttons.values(), self.adjust_btn, self.resize_btn):
             on = btn is active
-            btn._persistent_active = on
             btn.configure(bg=theme.ACCENT if on else theme.BG_RAISED,
                           fg=theme.FG_ON_ACCENT if on else theme.FG)
 
@@ -1526,16 +1525,12 @@ class ImageEditor:
 
     def new_blank(self):
         self._close_adjust(False)
-        if self.dirty and not messagebox.askyesno("Start over?", "Discard unsaved changes?", parent=self.root):
-            return
         self._record(edit=False)
         self.layers, self.active = [self._layer("Background", Image.new("RGBA", (1280, 720), "white"))], 0
         self.project_path = self.source_path = None
         self._refresh(refit=True)
 
     def _open_project(self, path):
-        if self.dirty and not messagebox.askyesno("Open project?", "Discard unsaved changes?", parent=self.root):
-            return
         layers, active = self._read_project_file(path)
         if self.layers:
             self._record(edit=False)  # one Undo brings the earlier work back

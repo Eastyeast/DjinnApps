@@ -86,7 +86,6 @@ def build(parent, root):
     bar = theme.Frame(frame)
     bar.pack(fill="x", padx=14, pady=14)
     host = tk.StringVar(value="google.com")
-    confirm = theme.ConfirmBar(frame, confirm_text="Clear", cancel_text="Keep")
     out = theme.Text(frame, height=18, wrap="word", state="disabled")
     status = theme.StatusLine(frame)
     buttons = []
@@ -113,12 +112,8 @@ def build(parent, root):
         out.config(state="disabled")
         status.clear()
 
-    def clear():  # results can't be brought back, so ask first
-        if has_results():
-            confirm.ask("Clear all results? They can't be brought back.", on_yes=really_clear,
-                        pack_kw=dict(fill="x", padx=14, pady=(0, 6), before=out))
-        else:
-            really_clear()
+    def clear():
+        really_clear()
 
     def kill_proc():
         proc, job["proc"] = job["proc"], None

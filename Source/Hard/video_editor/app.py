@@ -542,7 +542,6 @@ class VideoEditor:
                 ("Move", "pointer", "Drag clips around"),
                 ("Select", "ibeam", "Drag to select a time range"))):
             btn = add(text, lambda m=tag: self._set_tool(m), gap=14 if i == 0 else 0, tip=tip)
-            btn._persistent_active = False
             self._tool_btns[tag] = btn
         add("Split", self._split_at_playhead, gap=14, tip="Cut at the red line (S)")
         add("Undo", self._undo, gap=14, tip="Ctrl+Z")
@@ -837,7 +836,7 @@ class VideoEditor:
     def _open_media_folder(self):
         paths = aio_pick.pick_folder(self.root, tuple(sorted(VIDEO_EXTS | AUDIO_EXTS)),
                                      what="video or audio files")
-        if paths and aio_pick.confirm_many(self.root, len(paths), "files"):
+        if paths:
             for p in paths:
                 self._import_media(p)
 
@@ -1000,7 +999,7 @@ class VideoEditor:
         self._draft_after = None
         tracks = self._snapshot()
         if not any(t["clips"] for t in tracks):
-            return  # never replace saved work with an empty project
+            return True  # never replace saved work with an empty project
         try:
             data = {k: getattr(self, k) for k in self._DRAFT_KEYS}
             text = json.dumps(dict(data, tracks=tracks))
@@ -1008,8 +1007,11 @@ class VideoEditor:
             with open(path + ".tmp", "w", encoding="utf-8") as fh:
                 fh.write(text)
             os.replace(path + ".tmp", path)
+            return True
         except Exception as exc:
             self.status_line.set(f"Could not save your draft: {exc}")
+            self._touch()
+            return False
 
     def _load_draft(self):
         import json
@@ -1787,7 +1789,6 @@ class VideoEditor:
         for mode, btn in self._tool_btns.items():
             try:
                 active = mode == self.tool_mode
-                btn._persistent_active = active
                 if active:
                     btn.configure(bg=theme.ACCENT, fg=theme.FG_ON_ACCENT)
                 else:
@@ -2377,10 +2378,13 @@ class VideoEditor:
     # ------------------------------------------------------- new project / edit ops
     def _new_project(self):
         """Clear the current project and open settings for a fresh one."""
-        if any(t["clips"] for t in self.tracks):
-            from tkinter import messagebox
-            if not messagebox.askyesno("New project", "Start a new project? The current one is cleared and Undo cannot bring it back. Your last auto-saved draft stays until you make a new edit.", parent=self.frame):
+        if self._draft_after:
+            self.root.after_cancel(self._draft_after)
+            if not self._save_draft():
                 return
+        if self.tracks:
+            self._history = (self._history + [self._snapshot()])[-50:]
+        self._last = []
         self._pause()
         self._release_captures()
         self.tracks.clear()
@@ -2397,7 +2401,6 @@ class VideoEditor:
         self.fps = 29.97
         self.time_var.set("00:00.000")
         self._rebuild_tracks()
-        self._history.clear()
         self._future.clear()
         self.preview_label.config(image="", text="Drop videos or music here, or press + Add media")
         self.preview_photo = None

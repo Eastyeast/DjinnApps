@@ -403,7 +403,6 @@ def build(parent, root):
         refresh_table()
         _save_state()
 
-    clear_bar = theme.ConfirmBar(main_view, confirm_text="Clear")
 
     def clear_finished():
         done = [h for h in _APP_STATE["handles"] if h.status().progress >= 1.0]
@@ -420,8 +419,7 @@ def build(parent, root):
             refresh_table()
             _save_state()
 
-        clear_bar.ask("Clear finished torrents from the list? Files are kept.", on_yes=go,
-                      pack_kw=dict(fill="x", padx=12, pady=(0, 6), before=status_label))
+        go()
 
     # Drag & drop onto the main view (magnet text or .torrent file paths)
     def _register_dnd():

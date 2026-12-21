@@ -382,17 +382,8 @@ def build(parent, root):
             status.clear()
         refresh_timer()
 
-    confirm = theme.ConfirmBar(container, confirm_text="Reset")
-
-    def ask_reset(message, action):
-        confirm.ask(message, on_yes=action, pack_kw=dict(side="bottom", fill="x", padx=12, pady=4, before=nb))
-
     def timer_reset():
-        t = S.timer
-        if t["end"] is None and t["left"] in (0, t["total"]):
-            do_timer_reset()
-        else:
-            ask_reset("Reset the timer? Its progress is lost.", do_timer_reset)
+        do_timer_reset()
 
     def do_timer_reset():
         t = S.timer
@@ -445,8 +436,7 @@ def build(parent, root):
         redraw_laps()
 
     def sw_reset():
-        if S.sw["laps"] or sw_elapsed():
-            ask_reset("Reset the stopwatch? The time and laps are lost.", do_sw_reset)
+        do_sw_reset()
 
     def do_sw_reset():
         S.sw.update(start=None, base=0.0, laps=[])

@@ -533,7 +533,6 @@ def build(parent, root):
     results = theme.Listbox(middle, height=6, selectmode="extended")
     results.pack(fill="both", expand=True, pady=(8, 0))
     status = theme.StatusLine(actions)
-    confirm = theme.ConfirmBar(frame)
 
     progress = theme.Progressbar(bar, maximum=100)
     progress.pack(fill="x")
@@ -789,9 +788,7 @@ def build(parent, root):
         if not links.get("1.0", "end").strip() and not finished:
             status.set("Nothing to clear.", "muted")
             return
-        confirm.ask("Clear the links and the results list? Saved files are not touched, "
-                    "but the typed links and this list can't be brought back.", on_yes=do,
-                    pack_kw=dict(side="bottom", fill="x", padx=14, pady=(0, 6)))
+        do()
 
     def browse():
         chosen = filedialog.askdirectory(initialdir=folder.get())

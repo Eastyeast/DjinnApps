@@ -1,4 +1,8 @@
-# DjinnApps
+# DjinnApps v1.1
+
+[What changed in v1.1](CHANGELOG.md)
+
+**Known issue** — YouTube may require sign-in verification and block downloads in Download Manager and YouTube to MP3.
 
 A collection of 40 open-source apps for [Djinn Bin](https://github.com/Eastyeast/DjinnBin).
 
@@ -43,7 +47,7 @@ May install extra packages automatically or involve a more specialized setup.
 | [Batch Renamer](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/batch_renamer.djinn) | Rename many files at once. | None declared | [View](Source/Medium/batch_renamer) |
 | [Calendar](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/calendar_tool.djinn) | Keep notes on calendar dates. | holidays | [View](Source/Medium/calendar_tool) |
 | [Cleaner](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/cleaner.djinn) | Find and delete temporary and junk files. | None declared | [View](Source/Medium/cleaner) |
-| [Download Manager](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/Download_Manager.djinn) | Queue downloads from links. Uses the internet. | yt-dlp, imageio-ffmpeg | [View](Source/Medium/Download_Manager) |
+| [Download Manager](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/Download_Manager.djinn) | Queue downloads from links. Uses the internet. | yt-dlp[default]>=2026.12.12, nodejs-wheel-binaries (22–24), imageio-ffmpeg | [View](Source/Medium/Download_Manager) |
 | [Duplicate Finder](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/Duplicate_Finder.djinn) | Find duplicate pictures and videos, and delete the ones you choose. | opencv-python-headless | [View](Source/Medium/Duplicate_Finder) |
 | [GIF Maker](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/GIF_Maker.djinn) | Make a GIF from one video or GIF, or from several pictures. | opencv-python-headless | [View](Source/Medium/GIF_Maker) |
 | [Image Editor](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/image_editor.djinn) | Paint, crop, adjust and layer pictures. | numpy, rembg, onnxruntime | [View](Source/Medium/image_editor) |
@@ -52,7 +56,7 @@ May install extra packages automatically or involve a more specialized setup.
 | [Password manager](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/Password_manager.djinn) | An encrypted vault for logins, with a password generator and encrypted backups. | cryptography | [View](Source/Medium/Password_manager) |
 | [PyMixer](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/pymixer.djinn) | View 3D models and cut them with a plane. | numpy, pyvista, vtk | [View](Source/Medium/pymixer) |
 | [Screen Record](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/screen_record.djinn) | Record your screen and desktop sound to MP4. | imageio-ffmpeg, numpy, soundcard, soundfile, mss | [View](Source/Medium/screen_record) |
-| [Snipping Tool](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/snipping_tool.djinn) | Snip part of the screen and copy its text. | rapidocr-onnxruntime | [View](Source/Medium/snipping_tool) |
+| [Snipping Tool](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/snipping_tool.djinn) | Snip part of the screen and copy its text. | rapidocr-onnxruntime, python-xlib | [View](Source/Medium/snipping_tool) |
 | [Social Downloader](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/Social%20Downloader.djinn) | Save the videos and pictures from Instagram and X (Twitter) links, or from a whole account page. | yt-dlp, gallery-dl, imageio-ffmpeg | [View](Source/Medium/Social%20Downloader) |
 | [System Monitor](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/System%20Monitor.djinn) | Live CPU, memory, GPU, disk, network and temperature readings, plus a list of running programs. | psutil | [View](Source/Medium/System%20Monitor) |
 | [Torrent Client](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Medium/Torrent_Client.djinn) | Download and share torrents. Uses the internet, and uploads to others while seeding. | libtorrent | [View](Source/Medium/Torrent_Client) |
@@ -73,7 +77,7 @@ Requires additional system software, helpers, browser setup or models.
 | [Converter](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Hard/converter.djinn) | Convert images, audio, video and ebooks. | imageio-ffmpeg; Calibre (only for ebooks) | [View](Source/Hard/converter) |
 | [Speech to Text](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Hard/Speech%20to%20Text.djinn) | Turn speech in audio or video files into subtitles (.srt, .vtt) and a text transcript. Works offline. | faster-whisper, imageio-ffmpeg; Whisper models | [View](Source/Hard/Speech%20to%20Text) |
 | [Video Editor](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Hard/video_editor.djinn) | Edit video and audio on a timeline. | numpy, opencv-contrib-python<5, soundfile, rembg, onnxruntime, imageio-ffmpeg; Background removal model | [View](Source/Hard/video_editor) |
-| [Video Trimmer](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Hard/video_trimmer.djinn) | Trim and cut videos without re-encoding. | numpy, opencv-contrib-python<5, rembg, onnxruntime, imageio-ffmpeg; Background removal model | [View](Source/Hard/video_trimmer) |
+| [Video Trimmer](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Hard/video_trimmer.djinn) | Trim videos precisely or copy streams at keyframes. | numpy, opencv-contrib-python<5, rembg>=2.0.94, onnxruntime, imageio-ffmpeg; Background removal model | [View](Source/Hard/video_trimmer) |
 | [Website Capture](https://raw.githubusercontent.com/Eastyeast/DjinnApps/main/Hard/website_capture.djinn) | Save web pages as PNG, JPG or PDF. | playwright; Capture browser, Browser libraries (Linux) | [View](Source/Hard/website_capture) |
 
 ### Games (3)

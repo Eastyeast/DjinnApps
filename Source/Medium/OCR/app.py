@@ -182,7 +182,6 @@ def build(parent, root):
     status = theme.StatusLine(page)
     status.pack(side="bottom", fill="x", padx=12, pady=(4, 4))
     status.set("Open pictures or a folder to begin.", "muted")
-    confirm = theme.ConfirmBar(page, confirm_text="Clear", cancel_text="Keep")
 
     body = theme.Frame(page)
     body.pack(fill="both", expand=True, padx=12, pady=(0, 4))
@@ -379,11 +378,7 @@ def build(parent, root):
         status.set("Cleared. Open pictures or a folder to begin.", "muted")
 
     def clear():
-        if current().strip() or state["paths"]:
-            confirm.ask("Clear the pictures and the text? Undo brings the text back, not the pictures.",
-                        on_yes=really_clear, pack_kw=dict(fill="x", padx=12, pady=(0, 4), before=body))
-        else:
-            really_clear()
+        really_clear()
 
     def undo_step(action):  # Undo and Redo never write the draft
         flush()

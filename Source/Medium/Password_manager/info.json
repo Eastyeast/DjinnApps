@@ -1,6 +1,6 @@
 {
   "name": "Password manager",
-  "version": "1.0",
+  "version": "1.1",
   "icon": "🔑",
   "description": "An encrypted vault for logins, with a password generator and encrypted backups.",
   "djinn_version": "1.0",

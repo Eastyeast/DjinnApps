@@ -279,7 +279,6 @@ class JobQueue:
         self.jobs, self.current, self.counter = [], None, 0
         self.inbox = _queue.Queue()
         self.alive, self.dirty, self.saved = True, True, []
-        self.confirm = theme.ConfirmBar(page)
         self.send = aio_djinn.send_button(row, self.files)
         self.send.pack(side="right", padx=(8, 0))
         self.clear_btn = theme.Button(row, "Clear List", self.ask_clear)
@@ -454,9 +453,7 @@ class JobQueue:
         if not finished:
             self.status.set("Nothing to clear. Finished jobs show here.", "muted")
             return
-        self.confirm.ask(f"Remove {len(finished)} finished job(s) from the list? The saved files stay.",
-                         on_yes=self._clear_finished, confirm_text="Remove",
-                         pack_kw=dict(side="bottom", fill="x", padx=14, pady=5, after=self.row))
+        self._clear_finished()
 
     def _clear_finished(self):
         self.jobs = [j for j in self.jobs if j["state"] in ("waiting", "running")]

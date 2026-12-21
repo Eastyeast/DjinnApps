@@ -1,8 +1,8 @@
 {
   "name": "Video Trimmer",
-  "version": "1.0",
+  "version": "1.1",
   "icon": "✂️",
-  "description": "Trim and cut videos without re-encoding.",
+  "description": "Trim videos precisely or copy streams at keyframes.",
   "djinn_version": "1.0",
   "difficulty": "Hard",
   "category": "Video",
@@ -35,18 +35,35 @@
   "requirements": [
     "numpy",
     "opencv-contrib-python<5",
-    "rembg",
+    "rembg>=2.0.94",
     "onnxruntime",
     "imageio-ffmpeg"
   ],
   "system_needs": [
     {
       "name": "Background removal model",
-      "where": "{djinn_bin}/Files/Video Trimmer/rembg",
+      "where": "{djinn_bin}/Files/Video Trimmer/models",
       "windows": "Downloads on first use (up to 180 MB).",
       "linux": "Downloads on first use (up to 180 MB).",
-      "remove_windows": "Delete the Files/Video Trimmer/rembg folder inside Djinn Bin.",
-      "remove_linux": "Delete the Files/Video Trimmer/rembg folder inside Djinn Bin."
+      "remove_windows": "Delete the Files/Video Trimmer/models folder inside Djinn Bin.",
+      "remove_linux": "Delete the Files/Video Trimmer/models folder inside Djinn Bin."
+    }
+  ],
+  "models": [
+    {
+      "file": "u2net.onnx",
+      "name": "General",
+      "mb": 176
+    },
+    {
+      "file": "u2netp.onnx",
+      "name": "General fast",
+      "mb": 5
+    },
+    {
+      "file": "u2net_human_seg.onnx",
+      "name": "People",
+      "mb": 176
     }
   ]
 }

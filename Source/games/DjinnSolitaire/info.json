@@ -1,6 +1,16 @@
 {
-  "name":"Djinn Solitaire","version":"1.0","icon":"🃏",
-  "description":"Play Klondike with one or three cards per draw and saved progress.",
-  "djinn_version":"1.0","difficulty":"Medium","requirements":["pygame==2.6.1"],"category":"Extras","accepts":[],"mix":false,
-  "makes":[],"requires_python":">=3.12,<3.13"
+  "name": "Djinn Solitaire",
+  "version": "1.1",
+  "icon": "🃏",
+  "description": "Play Klondike with one or three cards per draw and saved progress.",
+  "djinn_version": "1.0",
+  "difficulty": "Medium",
+  "requirements": [
+    "pygame==2.6.1"
+  ],
+  "category": "Games",
+  "accepts": [],
+  "mix": false,
+  "makes": [],
+  "requires_python": ">=3.12,<3.13"
 }

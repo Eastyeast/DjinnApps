@@ -201,13 +201,8 @@ def build(parent, root):
         before = dict(state)
         wipes = action is clear_all or (action is backspace and before["just_evaluated"])
         if wipes:
-            if before["expression"] or before["current"] != "0":
-                confirm.ask("Clear the current calculation?", clear_all,
-                            pack_kw=dict(fill="x", padx=10, pady=4, before=pad))
-            else:
-                clear_all()
+            clear_all()
             return
-        confirm.hide()
         action(*args)
         if state != before:
             write(state)
@@ -266,7 +261,6 @@ def build(parent, root):
         ],
     ]
 
-    confirm = theme.ConfirmBar(shell, confirm_text="Yes, clear")
 
     pad = theme.Frame(shell, bg=_PAD_BG)
     pad.pack(padx=14, pady=(0, 18))

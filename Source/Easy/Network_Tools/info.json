@@ -1,6 +1,6 @@
 {
   "name": "Network Tools",
-  "version": "1.0",
+  "version": "1.1",
   "icon": "🌐",
   "description": "Show your IP addresses, ping a host and test your internet speed.",
   "djinn_version": "1.0",

@@ -1,6 +1,6 @@
 {
   "name": "Audio Editor",
-  "version": "1.0",
+  "version": "1.1",
   "icon": "🎵",
   "description": "Record, cut, mix and clean up audio.",
   "djinn_version": "1.0",

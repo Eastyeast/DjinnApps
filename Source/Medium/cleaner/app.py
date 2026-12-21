@@ -453,10 +453,6 @@ def build(parent, root):
     def clear():  # only the screen; never deletes files
         if state["busy"]:
             return
-        if state["scanned"]:
-            from tkinter import messagebox
-            if not messagebox.askyesno("Clear", "Clear the scan results? Nothing is deleted. You can scan again.", parent=container):
-                return
         confirm_bar.pack_forget()  # a pending delete question no longer matches
         state["scanned"] = False
         for c in CATEGORIES:

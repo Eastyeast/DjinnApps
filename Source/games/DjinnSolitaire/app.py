@@ -763,14 +763,6 @@ class Game:
                    'Recycle the stock as often as you like.',
                    'Out of moves? Some deals cannot be won. Try New deal.']
             self.button(426,453,148,'Back','cancel','jade')
-        elif self.overlay in ('new','drawmode'):
-            title='Start a new deal?'
-            mode=4-self.state['draw'] if self.overlay=='drawmode' else self.state['draw']
-            lines=[f'Draw {mode} from a freshly shuffled deck.',
-                   'Your current game will be replaced.',
-                   'The new deal saves after your first move.']
-            self.button(309,451,176,'Cancel','cancel')
-            self.button(516,451,176,'Deal cards','confirm','gold')
         else:
             for i in range(5):
                 x,y=500+38*(i-2),384+abs(i-2)*5
@@ -866,11 +858,11 @@ class Game:
             self.audio.save()
         elif action=='cancel':
             self.overlay=None
-        elif action in ('rules','new','drawmode'):
+        elif action=='rules':
             self.overlay=action
-        elif action in ('confirm','again') and self.flush():
+        elif action in ('new','drawmode','confirm','again') and self.flush():
             mode=self.state['draw']
-            if self.overlay=='drawmode':
+            if action=='drawmode':
                 mode=4-mode
             self.state=fresh(mode)
             self.audio.play("shuffle")

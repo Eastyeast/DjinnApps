@@ -9,7 +9,7 @@ import tkinter as tk
 import uuid
 from datetime import datetime
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
 
 from PIL import Image, ImageGrab, ImageTk
 
@@ -29,6 +29,58 @@ with open(sys.argv[2], "w", encoding="utf-8") as f:
 '''
 
 
+X_CLIPBOARD = r'''
+# Tk runs on X11 or XWayland. Own the selection until replaced or closed.
+import sys
+from Xlib import X, Xatom, display, protocol
+
+data = sys.stdin.buffer.read()
+d = display.Display()
+d.set_error_handler(lambda *args: None)  # a paste target can close mid-transfer
+owner = d.screen().root.create_window(0, 0, 1, 1, 0, X.CopyFromParent)
+clip, targets, png, incr = map(d.intern_atom, ("CLIPBOARD", "TARGETS", "image/png", "INCR"))
+owner.set_selection_owner(clip, X.CurrentTime)
+if d.get_selection_owner(clip) != owner:
+    sys.exit(1)
+print("READY", flush=True)
+chunk = 65536
+pending = {}
+while True:
+    event = d.next_event()
+    if event.type == X.SelectionClear:
+        break
+    if event.type == X.SelectionRequest:
+        win, target = event.requestor, event.target
+        prop = event.property or target
+        if target == targets:
+            win.change_property(prop, Xatom.ATOM, 32, [targets, png])
+        elif target == png:
+            if len(data) <= chunk:
+                win.change_property(prop, png, 8, data)
+            else:
+                # ICCCM incremental transfer for images larger than one X request.
+                win.change_attributes(event_mask=X.PropertyChangeMask | X.StructureNotifyMask)
+                pending[win, prop] = 0
+                win.change_property(prop, incr, 32, [len(data)])
+        else:
+            prop = X.NONE
+        win.send_event(protocol.event.SelectionNotify(time=event.time, requestor=win,
+                       selection=event.selection, target=target, property=prop))
+    elif event.type == X.PropertyNotify and event.state == X.PropertyDelete:
+        key = event.window, event.atom
+        offset = pending.get(key)
+        if offset is not None:
+            block = data[offset:offset + chunk]
+            event.window.change_property(event.atom, png, 8, block)
+            if block:
+                pending[key] += len(block)
+            else:
+                del pending[key]
+    elif event.type == X.DestroyNotify:
+        pending = {k: v for k, v in pending.items() if k[0] != event.window}
+    d.flush()
+'''
+
 HELPERS = []  # Linux clipboard helpers that are still running
 
 
@@ -40,7 +92,12 @@ def drop_helpers():
             process.wait()
 
 
-def copy_image(picture):
+def package_env():
+    packages = Path(__file__).resolve().parent / "packages"
+    return dict(os.environ, PYTHONPATH=str(packages))
+
+
+def copy_image(picture, root):
     """Put a picture on the clipboard. True if it worked."""
     try:
         if sys.platform.startswith("win"):
@@ -54,33 +111,53 @@ def copy_image(picture):
             kernel.GlobalLock.argtypes = kernel.GlobalUnlock.argtypes = [ctypes.c_void_p]
             user.SetClipboardData.argtypes = [wintypes.UINT, ctypes.c_void_p]
             handle = kernel.GlobalAlloc(0x0002, len(data))
-            ctypes.memmove(kernel.GlobalLock(handle), data, len(data))
+            kernel.GlobalFree.argtypes = [ctypes.c_void_p]
+            if not handle:
+                return False
+            address = kernel.GlobalLock(handle)
+            if not address:
+                kernel.GlobalFree(handle)
+                return False
+            ctypes.memmove(address, data, len(data))
             kernel.GlobalUnlock(handle)
-            if not user.OpenClipboard(None):
+            if not user.OpenClipboard(root.winfo_id()):
+                kernel.GlobalFree(handle)
                 return False
             try:
-                user.EmptyClipboard()
-                return bool(user.SetClipboardData(8, handle))
+                if user.EmptyClipboard() and user.SetClipboardData(8, handle):
+                    return True
+                kernel.GlobalFree(handle)
+                return False
             finally:
                 user.CloseClipboard()
         buffer = io.BytesIO()
         picture.convert("RGB").save(buffer, "PNG")
         drop_helpers()
-        # Both stay in the foreground, so the app can end them when you leave.
-        for command in (["wl-copy", "--foreground", "--type", "image/png"],
-                        ["xclip", "-quiet", "-selection", "clipboard", "-t", "image/png"]):
-            if not shutil.which(command[0]):
-                continue
-            process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+        if os.environ.get("WAYLAND_DISPLAY") and shutil.which("wl-copy"):
+            process = subprocess.Popen(["wl-copy", "--foreground", "--type", "image/png"],
+                                       stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                        stderr=subprocess.DEVNULL)
             HELPERS.append(process)
-            process.stdin.write(buffer.getvalue())
-            process.stdin.close()
             try:
-                if process.wait(timeout=0.3) == 0:
+                process.stdin.write(buffer.getvalue())
+                process.stdin.close()
+                if process.wait(timeout=0.15) == 0:
                     return True
             except subprocess.TimeoutExpired:
                 return True
+            except BrokenPipeError:
+                pass
+        if os.environ.get("DISPLAY"):
+            process = subprocess.Popen([sys.executable, "-c", X_CLIPBOARD],
+                                       env=package_env(), stdin=subprocess.PIPE,
+                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            HELPERS.append(process)
+            process.stdin.write(buffer.getvalue())
+            process.stdin.close()
+            import select
+            if select.select([process.stdout], [], [], 2)[0] and process.stdout.readline() == b"READY\n":
+                return True
+            drop_helpers()
     except Exception:  # noqa: BLE001 - the clipboard is a bonus, never a crash
         pass
     return False
@@ -114,7 +191,10 @@ def build(parent, root):
     state = {"image": None, "photo": None, "saved": True, "overlay": None,
              "job": None, "after": None, "grab_after": None, "job_files": ()}
 
-    theme.Title(page, NAME, size=14).pack(anchor="w", padx=16, pady=(10, 4))
+    header = theme.Frame(page)
+    header.pack(fill="x", pady=(10, 4))
+    theme.Title(header, NAME, size=14).pack(side="left", padx=16)
+    previous_button = theme.Button(header, "Save previous snip", lambda: save_as(True))
     status = theme.Label(page, "Press New snip, then drag over an area. Esc cancels.",
                          muted=True, wraplength=760, justify="left")
     status.pack(side="bottom", anchor="w", padx=16, pady=(0, 8))
@@ -147,6 +227,10 @@ def build(parent, root):
     def buttons_state():
         has = state["image"] is not None
         busy = state["job"] is not None
+        if state.get("previous") is not None:
+            previous_button.pack(side="right", padx=16)
+        else:
+            previous_button.pack_forget()
         for button in (save_button, copy_button, clear_button):
             button.config(state="normal" if has else "disabled")
         ocr_button.config(state="normal" if has and not busy else "disabled")
@@ -165,6 +249,8 @@ def build(parent, root):
         """A snip the person made: the only thing that writes the draft."""
         stop_ocr()
         hide_text()
+        # Keep one unsaved capture in memory. Cancelling selection never gets here.
+        state["previous"] = state["image"] if not state["saved"] else None
         state.update(image=picture, saved=False)
         render()
         buttons_state()
@@ -175,7 +261,7 @@ def build(parent, root):
         except OSError as exc:
             say(f"Could not keep a copy of the snip: {exc}", theme.DANGER)
             return
-        copied = " It is on the clipboard." if copy_image(picture) else ""
+        copied = " It is on the clipboard." if copy_image(picture, root) else ""
         say(f"Snip ready: {picture.width} × {picture.height}.{copied}", theme.ACCENT)
 
     def close_overlay():
@@ -253,21 +339,15 @@ def build(parent, root):
     def new_snip():
         if state["overlay"] or state["grab_after"]:
             return
-        if state["image"] is not None and not state["saved"] and not messagebox.askyesno(
-                "Replace this snip?", "This snip is not saved. A new one replaces it.", parent=root):
-            return
         root.withdraw()  # keep Djinn Bin out of its own picture
         state["grab_after"] = root.after(250, grab)
 
     def clear():
         if state["image"] is None:
             return
-        if not state["saved"] and not messagebox.askyesno(
-                "Clear this snip?", "This snip is not saved. Clear it from the screen?", parent=root):
-            return
         stop_ocr()
         hide_text()
-        state.update(image=None, saved=True)
+        state.update(previous=state["image"] if not state["saved"] else None, image=None, saved=True)
         render()
         buttons_state()
         say("Cleared. No files were deleted.")
@@ -277,8 +357,9 @@ def build(parent, root):
         return any(real.startswith(os.path.normcase(os.path.realpath(folder / sub)) + os.sep)
                    for sub in ("draft", "send", "ocr"))
 
-    def save_as():
-        if state["image"] is None:
+    def save_as(previous=False):
+        picture = state.get("previous") if previous else state["image"]
+        if picture is None:
             return
         target = folder / "Screenshots"
         target.mkdir(exist_ok=True)
@@ -294,19 +375,23 @@ def build(parent, root):
             say("Not saved. That folder holds the app's own working files.", theme.DANGER)
         else:
             try:
-                write_picture(state["image"], path)
+                write_picture(picture, path)
             except OSError as exc:
                 say(f"Could not save: {exc}", theme.DANGER)
                 return
-            state["saved"] = True
-            note_saved()
+            if previous:
+                state["previous"] = None
+                buttons_state()
+            else:
+                state["saved"] = True
+                note_saved()
             say(f"Saved {os.path.basename(path)}", theme.ACCENT)
 
     def copy():
-        if copy_image(state["image"]):
+        if copy_image(state["image"], root):
             say("Picture copied.", theme.ACCENT)
         else:
-            say("Could not copy. On Linux, install wl-clipboard or xclip.", theme.WARNING)
+            say("Clipboard unavailable. Try Copy again or save the image.", theme.WARNING)
 
     def stop_ocr():
         job, state["job"] = state["job"], None
@@ -335,7 +420,7 @@ def build(parent, root):
         state["job_files"] = (source, result)
         try:
             write_picture(state["image"], source)
-            env = dict(os.environ, PYTHONPATH=os.pathsep.join(p for p in sys.path if p))
+            env = package_env()
             job = subprocess.Popen(
                 [sys.executable, "-c", OCR, str(source), str(result)], env=env,
                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace",

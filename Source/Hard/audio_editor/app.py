@@ -732,7 +732,7 @@ class AudioEditor:
 
     def open_folder(self):
         paths = aio_pick.pick_folder(self.root, AUDIO_OPEN_EXTS, what="audio files")
-        if paths and aio_pick.confirm_many(self.root, len(paths), "audio files"):
+        if paths:
             self._open_paths(paths)
 
     def open_file(self):

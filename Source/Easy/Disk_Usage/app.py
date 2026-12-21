@@ -318,7 +318,6 @@ def build(parent, root):
             return []
         return [out]
 
-    confirm = theme.ConfirmBar(container, confirm_text="Yes, clear")
 
     def do_clear():
         state.update(path=None, children={}, biggest=[], total=0, history=[])
@@ -330,11 +329,7 @@ def build(parent, root):
         if state["scanning"]:
             status.warning("Press Stop first.")
             return
-        if state["children"] or state["biggest"]:
-            confirm.ask("Clear the scan results? Your files are not touched.", on_yes=do_clear,
-                        pack_kw=dict(fill="x", padx=12, pady=(0, 6), before=nb))
-        else:
-            do_clear()
+        do_clear()
 
     scan_btn = theme.Button(top_row, "Scan", kind="primary", command=lambda: start_scan())
     scan_btn.pack(side="left", padx=2)
@@ -378,6 +373,5 @@ def build(parent, root):
     def cleanup():
         state["alive"] = False
         state["cancel"].set()
-        confirm.hide()
 
     return container, cleanup

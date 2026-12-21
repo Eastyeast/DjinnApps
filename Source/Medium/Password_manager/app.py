@@ -321,13 +321,25 @@ def build(parent, root):
         notes_text.edit_reset()
         pass_entry.config(show="" if state["show_password"] else "*")
 
-    def when_form_is_safe(go, what):
-        """Ask first if typing in the form would be lost."""
+    def remember_typing():
+        confirm.hide()
         if state["unlocked"] and form_values() != saved_values():
-            confirm.ask(f"You have unsaved typing in the form. {what} and lose it?", on_yes=go,
-                        confirm_text="Yes", pack_kw=bar_at)
-        else:
-            go()
+            # One in-memory form, never saved to disk or carried across locks.
+            state["previous_form"] = form_values()
+            restore_btn.pack(side="left", padx=4)
+
+    def restore_typing():
+        previous = state.pop("previous_form", None)
+        if previous is None or not state["unlocked"]:
+            return
+        restore_btn.pack_forget()
+        remember_typing()
+        clear_form()
+        for var, value in zip((title_var, user_var, pass_var, url_var), previous):
+            var.set(value)
+        notes_text.insert("1.0", previous[-1])
+        notes_text.edit_reset()
+        status.info("Typing restored as a new entry. Save to keep it.")
 
     def on_select(_e=None):
         sel = listbox.curselection()
@@ -336,17 +348,8 @@ def build(parent, root):
             if target == state["selected_id"]:
                 return
 
-            def go():
-                load_entry(target)
-
-            def back():
-                refresh_list(state["selected_id"])
-
-            if state["unlocked"] and form_values() != saved_values():
-                confirm.ask("You have unsaved typing in the form. Open another entry and lose it?", on_yes=go,
-                            on_no=back, confirm_text="Yes", pack_kw=bar_at)
-            else:
-                go()
+            remember_typing()
+            load_entry(target)
 
     listbox.bind("<<ListboxSelect>>", on_select)
 
@@ -452,12 +455,14 @@ def build(parent, root):
         show_btn.config(text="Hide" if state["show_password"] else "Show")
 
     def new_entry():
-        when_form_is_safe(lambda: (clear_form(), status.set("New entry — fill the fields and click Save.", "muted")),
-                          "Start a new entry")
+        remember_typing()
+        clear_form()
+        status.set("New entry — fill the fields and click Save.", "muted")
 
     def clear_clicked():
-        when_form_is_safe(lambda: (clear_form(), status.set("Form cleared. Saved entries are untouched.", "muted")),
-                          "Clear the form")
+        remember_typing()
+        clear_form()
+        status.set("Form cleared. Saved entries are untouched.", "muted")
 
     def save_entry():
         if not state["unlocked"]:
@@ -516,6 +521,8 @@ def build(parent, root):
     def lock_vault():
         wipe_clipboard()
         state.update(unlocked=False, master=None, salt=None, entries=[], selected_id=None, pending_backup=None)
+        state.pop("previous_form", None)
+        restore_btn.pack_forget()
         hist["undo"].clear()
         hist["redo"].clear()
         clear_form()
@@ -699,6 +706,7 @@ def build(parent, root):
     theme.Button(editor_btns, "Copy username", command=lambda: copy_text(user_var.get(), "Username")).pack(side="left", padx=(0, 4))
     show_btn = theme.Button(editor_btns, "Show", command=toggle_show)
     show_btn.pack(side="left", padx=(0, 4))
+    restore_btn = theme.Button(editor_btns, "Restore typing", command=restore_typing)
     row2 = theme.Frame(right)
     row2.pack(side="bottom", fill="x", pady=(4, 0), before=editor_btns)
     theme.Checkbutton(row2, text="Auto-clear clipboard", variable=auto_clear).pack(side="left", padx=(0, 8))
@@ -723,6 +731,8 @@ def build(parent, root):
             root.unbind(seq, fid)
         wipe_clipboard()
         state.update(master=None, entries=[], unlocked=False, pending_backup=None)
+        state.pop("previous_form", None)
+        restore_btn.pack_forget()
         hist["undo"].clear()
         hist["redo"].clear()
 
