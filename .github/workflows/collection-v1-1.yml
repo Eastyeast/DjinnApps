@@ -1,0 +1,50 @@
+name: Update DjinnApps v1.1 downloads
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/collection-v1-1.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'Eastyeast/DjinnApps' && github.event.before == '45e9baab70aca557eae30b380ef236b97039893e'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c2f77227961a0ef24738e0f04806559fa15eac35
+          persist-credentials: false
+      - name: Prepare collection and label downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Eastyeast/DjinnApps
+        run: |
+          set -euo pipefail
+          gh api repos/Eastyeast/DjinnApps/releases/tags/v1.1 > live.json
+          jq -e '.id == 490800536 and (.assets | length) == 1 and .assets[0].id == 914414151 and .assets[0].name == "DjinnApps-v1.1.zip" and .assets[0].digest == "sha256:5e02256d3faf3e1448221f525fbf749eb29304b9469f2e61ec3f74db5c863cff"' live.json
+          zip -q DjinnApps-collection.zip Easy/*.djinn Medium/*.djinn Hard/*.djinn games/*.djinn CHANGELOG.md LICENSE COPYRIGHT.txt THIRD_PARTY_NOTICES.md
+          unzip -tq DjinnApps-collection.zip
+          test "$(unzip -Z1 DjinnApps-collection.zip | grep -c '\.djinn$')" = 40
+          cat > downloads.md <<'END'
+          ## Downloads
+          
+          - **[Full collection (40 apps)](https://github.com/Eastyeast/DjinnApps/releases/download/v1.1/DjinnApps-v1.1.zip)** — Recommended for new installs. Includes the 25 updated apps and 15 unchanged apps.
+          - **[Updates only (25 apps)](https://github.com/Eastyeast/DjinnApps/releases/download/v1.1/DjinnApps-v1.1-updates.zip)** — For existing installations that only need the revised packages.
+          
+          Both ZIPs contain ready-to-install `.djinn` files without a separate Source folder. GitHub also lists its automatic source archives below.
+          END
+          python3 - <<'PY'
+          import json, pathlib
+          body=json.load(open('live.json'))['body'].replace('\r','')
+          assert '## Highlights' in body
+          pathlib.Path('notes.md').write_text(body.replace('## Highlights',pathlib.Path('downloads.md').read_text()+'\n## Highlights',1))
+          PY
+          gh release upload v1.1 DjinnApps-collection.zip
+          asset=$(gh api repos/Eastyeast/DjinnApps/releases/490800536 --jq '.assets[] | select(.name=="DjinnApps-collection.zip") | .id')
+          test -n "$asset"
+          gh api --silent -X PATCH repos/Eastyeast/DjinnApps/releases/assets/914414151 -f name=DjinnApps-v1.1-updates.zip
+          if ! gh api --silent -X PATCH "repos/Eastyeast/DjinnApps/releases/assets/$asset" -f name=DjinnApps-v1.1.zip; then
+            gh api --silent -X PATCH repos/Eastyeast/DjinnApps/releases/assets/914414151 -f name=DjinnApps-v1.1.zip
+            exit 1
+          fi
+          gh release edit v1.1 --notes-file notes.md
